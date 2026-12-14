@@ -53,6 +53,7 @@ canvas{display:block;width:100%;aspect-ratio:16/9;cursor:pointer;touch-action:ma
 .btn.primary{background:linear-gradient(180deg,#ffc46b,#f59b2e);color:#231300;border-color:#ffd28a;font-size:17px;padding:13px 30px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .skip{position:absolute;z-index:8;right:14px;bottom:14px;background:#0b1122cc}
+.stage[data-mode="cut"] .skip,.stage[data-mode="scene"] .skip,.stage[data-mode="ending"] .skip{bottom:64px}
 .bottom{display:flex;gap:10px;margin-top:8px;align-items:stretch;flex-wrap:wrap}
 .subbox{flex:1;min-width:260px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center}
 #objective{color:var(--acc);font-weight:600;font-size:15px;line-height:1.4}
@@ -262,7 +263,7 @@ body.menu #cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
       <button class="btn" id="restartBtn">↺ Reiniciar</button>
     </div>
   </div>
-  <p class="hint">clique no chão pra Jack andar até lá (sem interagir sem querer) · clique no objeto pra interagir: no tanque de água pra beber e nas rações pra comer — se houver companhia livre na nave, dá pra dar água e comida pra ela também (estoque guardado ≠ barrinha de Sede/Fome) · a Vida do Jack só cai se ele ficar sem água, sem comida ou sem oxigênio · 🎒 Inventário mostra o estoque · ⏸ Pausar (ou ESC) pausa o jogo — e ele pausa sozinho após 2 minutos sem interação · a seta marca o objetivo da história · o resto você descobre clicando por curiosidade</p>
+  <p class="hint">clique no chão pra Jack andar até lá (sem interagir sem querer) · clique no objeto pra interagir: no tanque de água pra beber e nas rações pra comer — se houver companhia livre na nave, dá pra dar água e comida pra ela também (estoque guardado ≠ barrinha de Sede/Fome) · a Vida do Jack só cai se ele ficar sem água, sem comida ou sem oxigênio · 🎒 Inventário mostra o estoque · ⏸ Pausar (ou ESC) pausa o jogo — e ele pausa sozinho após 2 minutos sem interação · suprimentos são escassos: pegue as caixas lá fora e, com companhia livre na nave, busque mais na janela quando der (novas caixas a cada 3 dias) · a seta marca o objetivo da história · o resto você descobre clicando por curiosidade</p>
 </div>
 <div class="invBackdrop" id="invPanel" hidden>
   <div class="invCard" role="dialog" aria-modal="true" aria-labelledby="invTitle">
@@ -338,10 +339,10 @@ applyOptions();
 /* barrinhas de cima = NECESSIDADES do corpo do Jack (Sede/Fome em %). O ESTOQUE guardado na nave fica em S.stock, separado. */
 const RESDEF=[['vida','Vida','#ff6b8a','❤️'],['o2','Oxigênio','#57d7ff','💨'],['agua','Sede','#4da3ff','💧'],['comida','Fome','#ffb347','🍞'],['bat','Bateria','#ffe066','🔋'],['san','Sanidade','#c39bff','😈']];
 let S;
-function reset(){S={mode:'title',day:1,actions:3,res:{vida:100,o2:72,agua:58,comida:64,bat:55,san:70},stock:{agua:7,comida:7,remedio:1},friend:20,metHurley:false,hurleyFree:false,hurleyCare:{agua:72,comida:72},hurleyGlowT:0,pendingCare:null,taskDone:false,flags:{},choicesMade:0,scene:null,popKind:null,choicePending:false,
+function reset(){S={mode:'title',day:1,actions:3,res:{vida:100,o2:72,agua:58,comida:64,bat:55,san:70},stock:{agua:5,comida:3,remedio:1},friend:20,metHurley:false,hurleyFree:false,hurleyCare:{agua:72,comida:72},hurleyGlowT:0,pendingCare:null,taskDone:false,flags:{},choicesMade:0,scene:null,popKind:null,choicePending:false,
  x:640,tx:640,y:FLOOR,ty:FLOOR,dest:null,dir:-1,walking:false,walkPh:0,pending:null,busy:false,lock:true,
  inv:{},learned:false,leakFixed:false,filterFixed:false,radioHeard:false,eggDone:false,eggT:0,bikeT:0,
- used:{},prepared:false,hurleyFetch:null,cutT:0,sleepT:0,sleepFrom:0,dream:'',floaters:[],steam:[],time:0,muted:false,volSfx:.8,volMusic:.7,hover:null,interactT:0,interactId:null,collect:null,lockedSayT:0,knockIn:999,knocksToday:0,knockHeard:0,knockFxT:0,funnyItems:[],funnyToday:'',
+ used:{},prepared:false,hurleyFetch:null,fetchReadyDay:17,ending:null,endingGen:0,cutT:0,sleepT:0,sleepFrom:0,dream:'',floaters:[],steam:[],time:0,muted:false,volSfx:.8,volMusic:.7,hover:null,interactT:0,interactId:null,collect:null,lockedSayT:0,knockIn:999,knocksToday:0,knockHeard:0,knockFxT:0,funnyItems:[],funnyToday:'',
  /* caixas de suprimento: SÓ no vazio do espaço, fora do casco.
     Casco: x 44–1236, y 138–654. Caixa 44×36, balanço ±4 e giro ±0,12 rad
     => ocupa ±24 em x e ±25 em y a partir do centro. Posições nas faixas
@@ -350,19 +351,19 @@ function reset(){S={mode:'title',day:1,actions:3,res:{vida:100,o2:72,agua:58,com
     solares (x 868–1036 em cima, x 926–1094 embaixo): nenhuma nasce nem
     deriva pra dentro da nave. */
  crates:[
-  {x:348,y:74,spawnDay:1,got:false,loot:['stockAgua',2,'Água guardada! Duas garrafas a mais no tanque.']},
-  {x:818,y:70,spawnDay:1,got:false,loot:['stockComida',2,'Rações! Comida guardada pra depois. Que luxo.']},
+  {x:348,y:74,spawnDay:1,got:false,loot:['stockAgua',1,'Água guardada! Uma garrafa a mais no tanque. Conta cada gota.']},
+  {x:818,y:70,spawnDay:1,got:false,loot:['stockComida',1,'Uma ração guardada pra depois. Que luxo — e que pouco.']},
   {x:292,y:689,spawnDay:2,got:false,loot:['bat',10,'Bateria! O rádio agradece.']},
   {x:1186,y:689,spawnDay:3,got:false,loot:['remedio',1,'Remédio! Isso aqui vale ouro. Guarda na prateleira.']},
   {x:476,y:689,spawnDay:4,got:false,loot:['o2',9,'Peça de filtro! O ar vai melhorar.']},
-  {x:660,y:689,spawnDay:5,got:false,loot:['stockAgua',2,'Mais água guardada. A gente aguenta mais um pouco.']},
+  {x:660,y:689,spawnDay:5,got:false,loot:['stockAgua',1,'Mais uma garrafa guardada. A gente aguenta mais um pouco.']},
   {x:462,y:74,spawnDay:3,got:false,fun:'⚽ Cartinha rara de futebol',loot:['san',12,'Uma cartinha de futebol raríssima! Não serve pra respirar, mas o coração agradece.']},
   {x:844,y:689,spawnDay:6,got:false,fun:'🧑‍🚀 Bonequinho astronauta',loot:['san',10,'Um bonequinho astronauta! Inútil pra sobrevivência. Essencial pra moral da tropa — eu.']},
-  {x:348,y:74,spawnDay:8,got:false,loot:['stockComida',2,'Rações à deriva. Obrigado, nave mãe.']},
-  {x:818,y:70,spawnDay:11,got:false,loot:['stockAgua',2,'Água! Bem na hora.']},
+  {x:348,y:74,spawnDay:8,got:false,loot:['stockComida',1,'Uma ração à deriva. Obrigado, nave mãe.']},
+  {x:818,y:70,spawnDay:11,got:false,loot:['stockAgua',2,'Duas garrafas de água! Bem na hora — isso aqui é tesouro.']},
   {x:292,y:689,spawnDay:14,got:false,loot:['bat',12,'Célula de bateria novinha.']},
-  {x:476,y:689,spawnDay:17,got:false,loot:['stockAgua',3,'Três garrafas! Hoje é dia de sorte.']},
-  {x:660,y:689,spawnDay:20,got:false,loot:['stockComida',3,'Rações! O Hurley vai adorar — do jeito dele.']},
+  {x:476,y:689,spawnDay:17,got:false,loot:['stockAgua',2,'Duas garrafas! Hoje é dia de sorte. Guarda bem, parceiro.']},
+  {x:660,y:689,spawnDay:20,got:false,loot:['stockComida',2,'Duas rações! O Hurley vai adorar — do jeito dele.']},
   {x:1186,y:689,spawnDay:23,got:false,loot:['remedio',1,'Outro remédio. Guarda bem.']},
   {x:462,y:74,spawnDay:25,got:false,fun:'🎸 Palheta de guitarra anos 80',loot:['san',12,'Uma palheta! Não toca nada aqui… mas na minha cabeça toca um solo inteiro.']},
   {x:844,y:689,spawnDay:27,got:false,loot:['o2',12,'Peça de oxigênio! Respira, Jack. Respira.']}]};}
@@ -609,7 +610,7 @@ function consumePop(kind){if(PAUSED||S.mode!=='play'||S.lock||S.busy)return;
  if(withH)opts.push({label:isW?'👽 Dar água pro Hurley':'👽 Alimentar o Hurley',
     hint:stock<=0?(isW?'Sem água guardada — ache caixas lá fora':'Sem ração guardada — ache caixas lá fora')
         :hNeed>=95?(isW?'Hurley já tá bem hidratado — não desperdiça a garrafa':'Hurley de barriguinha cheia — não desperdiça a ração')
-        :(isW?'consome 1 garrafa do estoque · água do Hurley +45 · amizade sobe':'consome 1 ração do estoque · comida do Hurley +45 · amizade sobe'),
+        :(isW?'consome 1 garrafa do estoque · água do Hurley +50 · amizade sobe':'consome 1 ração do estoque · comida do Hurley +50 · amizade sobe'),
     disabled:stock<=0||hNeed>=95,
     fn:()=>{if(Math.abs(S.x-st.x)<14&&S.y<=FLOOR+10){S.pendingCare=kind;interact(kind);}else goToStation(kind,kind);}});
  showPop((isW?'💧 Água guardada no tanque: '+stock+' garrafa(s)<br>Sede do Jack: '+need+'%'
@@ -621,7 +622,7 @@ function feedHurley(kind,x){const isW=kind==='agua';
  if(S.stock[kind]<=0){say(isW?'Sem água guardada pra dar pro Hurley. Preciso achar mais — caixas lá fora, talvez.':'Sem ração guardada pro Hurley. A prateleira tá vazia, parceiro.','sad');return;}
  if(S.hurleyCare[kind]>=95){say(isW?'Hurley já tá bem hidratado. Guarda a garrafa pra depois.':'Hurley de barriguinha cheia. Guarda a ração pra depois.','calm');return;}
  const wasLow=S.hurleyCare[kind]<=30;
- S.stock[kind]--;S.hurleyCare[kind]=clamp(S.hurleyCare[kind]+45,0,100);
+ S.stock[kind]--;S.hurleyCare[kind]=clamp(S.hurleyCare[kind]+50,0,100);
  S.friend=clamp(S.friend+(wasLow?7:4),0,100);S.hurleyGlowT=3.4;beep(1180);
  floater(clamp(S.x-96,132,1148),'💚 Hurley '+(isW?'hidratado':'alimentado')+'!','#6fe3a5');
  floater(x,isW?'-1 garrafa do estoque':'-1 ração do estoque',isW?'#9fd0ff':'#ffd28a');
@@ -716,6 +717,7 @@ function showChoice(title,opts,x){S.choicePending=true;
  showPop(title,opts.map(o=>({label:o.label,hint:o.hint,disabled:o.disabled,fn:()=>chooseOption(o)})),(x||640)/W*100);}
 function chooseOption(o){S.choicePending=false;S.choicesMade++;
  if(o.spend&&!spendAction(o.spend))return;
+ if(o.spend==='fetch')S.fetchReadyDay=S.day+3; /* caixas novas levam 3 dias pra derivar até aqui */
  if(o.fetchBy==='hurley')S.hurleyFetch={t:0}; /* ele nada no vácuo até a caixa e volta */
  if(o.stock)for(const k in o.stock)S.stock[k]=Math.max(0,S.stock[k]+o.stock[k]);
  if(o.friend)S.friend=clamp(S.friend+o.friend,0,100);
@@ -727,11 +729,11 @@ function chooseOption(o){S.choicePending=false;S.choicesMade++;
  if(o.task){S.taskDone=true;objective('feito por hoje. O resto do dia é seu — cuide-se, beba, coma e durma quando quiser.');}
  renderHUD();}
 function fetchOptions(isTask){return[
- {label:'👽 Mandar o Hurley buscar',hint:'ele não precisa de oxigênio · seguro · traz suprimentos',spend:'fetch',fetchBy:'hurley',task:isTask,
-  stock:{agua:2,comida:1},friend:3,line:'Vai, Hurley! Caixa marrom, escrito BASA. Isso, parceiro!',
+ {label:'👽 Mandar o Hurley buscar',hint:'ele não precisa de oxigênio · seguro · +2 águas e +2 rações · novas caixas só daqui a 3 dias',spend:'fetch',fetchBy:'hurley',task:isTask,
+  stock:{agua:2,comida:2},friend:3,line:'Vai, Hurley! Caixa marrom, escrito BASA. Isso, parceiro!',
   line2:'Jack! Caixa! Água! Comida! Hurley bom!',speaker2:'Hurley',emotion2:'happy'},
- {label:'🪢 Ir eu mesmo, de corda',hint:'traz mais, mas gasta oxigênio',spend:'fetch',task:isTask,
-  stock:{agua:3,comida:2},fx:{o2:-7,san:3},line:'Voltei. Inteiro, mais ou menos. E com as mãos cheias.'},
+ {label:'🪢 Ir eu mesmo, de corda',hint:'traz +3 águas e +2 rações, mas gasta bastante oxigênio · novas caixas só daqui a 3 dias',spend:'fetch',task:isTask,
+  stock:{agua:3,comida:2},fx:{o2:-10,san:3},line:'Voltei. Inteiro, mais ou menos. E com as mãos cheias.'},
  {label:'🌙 Só olhar a Lua',hint:'descanso pra cabeça · Sanidade +7',spend:'janela',fx:{san:7},
   line:'A Lua continua lá, fazendo pose. Um dia eu volto pra casa.'}];}
 function choiceFor(day){switch(day){
@@ -818,7 +820,7 @@ function startDay(day){S.day=day;S.actions=3;S.used={};S.mode='play';S.lock=fals
   narr('Dia 6. O rádio, mudo há dias, acende sozinho.');
   setTimeout(startEgg,2600);}
  if(day>=7){const t=DAYTASK[day];
-  if(t){objective(t.obj);if(t.narr)narr(t.narr);
+  if(t){objective(t.obj+((S.hurleyFree&&day>=17&&day<=28&&day>=S.fetchReadyDay&&day!==17&&day!==22)?' 📦 Caixas novas à deriva lá fora: na janela dá pra buscar suprimentos (opcional — o estoque tá apertado).':''));if(t.narr)narr(t.narr);
    if(t.say)say(t.say,t.emotion||'calm',t.speaker);
    if(day===17)setTimeout(()=>say('Hurley busca caixa. Hurley não precisa ar. Hurley ajuda Jack.','happy','Hurley'),2800);
    if(day===24)setTimeout(()=>say('Á-gua… a-mi-go. Jack amigo. Hurley amigo.','happy','Hurley'),2800);
@@ -884,7 +886,7 @@ function finishCollect(){const c=S.collect.crate;S.collect=null;S.busy=false;c.g
  const k=c.loot[0];
  if(k==='stockAgua'||k==='stockComida'){const key=k==='stockAgua'?'agua':'comida';
   S.stock[key]+=c.loot[1];
-  floater(S.x,'+'+c.loot[1]+(key==='agua'?' garrafas guardadas':' rações guardadas'),'#ffd28a');}
+  floater(S.x,'+'+c.loot[1]+(key==='agua'?(c.loot[1]>1?' garrafas guardadas':' garrafa guardada'):(c.loot[1]>1?' rações guardadas':' ração guardada')),'#ffd28a');}
  else if(k==='remedio'){S.stock.remedio+=c.loot[1];floater(S.x,'+1 remédio guardado','#ffd28a');}
  else{const fx={};fx[k]=c.loot[1];applyFx(fx,S.x);}
  say(c.loot[2],'happy');renderHUD();}
@@ -920,7 +922,7 @@ function doInteract(id,x){
   else{applyFx({o2:16,bat:-4},x);
    say(S.day===21?'Filtro limpo de novo. A rotina que salva a gente.':'Vazamento fechado. Não, senhora nave: a gente sai daqui vivos.','calm');}
   objective('feito por hoje. O resto do dia é seu — durma quando quiser.');return;}
- if(id==='janela'&&S.hurleyFree&&S.day>=17&&S.day<30&&!S.used.fetch){
+ if(id==='janela'&&S.hurleyFree&&S.day>=17&&S.day<30&&!S.used.fetch&&S.day>=S.fetchReadyDay){
   showChoice('📦 Buscar suprimentos lá fora — quem vai?',fetchOptions(false),x);return;}
  /* dias 2-6 e estações livres */
  if(id==='livros'){if(!spendAction(id))return;
@@ -945,7 +947,9 @@ function doInteract(id,x){
   if(S.day===4&&!S.used.bike){S.used.bike=true;S.bikeT=3.2;say('…Uma bicicletinha? Na frente da Lua? Piscou, perdeu. Tô vendo coisa.','scared');applyFx({san:6},x);}
   else if(S.metHurley&&!S.hurleyFree){say(knowsHurleyName()?'Ele tá lá, olhando de volta. Aguenta, Hurley. Tô trabalhando nisso.'
    :'Ele tá lá, olhando de volta. Aguenta aí, vizinho. Tô trabalhando nisso. Quem é você, afinal?','sad');applyFx({san:4},x);}
-  else if(S.hurleyFree){say('Eu, o Hurley e a Lua. Família esquisita, mas família.','happy');applyFx({san:7},x);}
+  else if(S.hurleyFree){say(S.day>=17&&S.day<30&&S.day<S.fetchReadyDay
+   ?'Nenhuma caixa por perto hoje, Hurley. As próximas derivam pra cá lá pelo dia '+S.fetchReadyDay+'. A gente raciona até lá.'
+   :'Eu, o Hurley e a Lua. Família esquisita, mas família.','happy');applyFx({san:7},x);}
   else{say('A Lua continua lá, fazendo pose. Um dia eu volto pra casa.','calm');applyFx({san:7},x);}return;}
  if(id==='agua'){if(S.stock.agua<=0){say('Sem água guardada no tanque. Preciso achar mais — caixas lá fora, talvez.','sad');return;}
   if(S.res.agua>=95){say('Sede cheia. Guarda a garrafa pra quando precisar.','calm');return;}
@@ -1061,40 +1065,121 @@ function sleep(){if(S.mode!=='play'||S.lock)return;const em=activeEmergency();
  if(S.hurleyFree){S.friend=clamp(S.friend+1,0,100);
   /* Hurley também sente sede/fome com os dias — negligenciar deixa ele
      fraquinho e triste (amizade cai um pouco), mas nunca mata ele. */
-  S.hurleyCare.agua=clamp(S.hurleyCare.agua-20,0,100);
-  S.hurleyCare.comida=clamp(S.hurleyCare.comida-16,0,100);
+  S.hurleyCare.agua=clamp(S.hurleyCare.agua-16,0,100);
+  S.hurleyCare.comida=clamp(S.hurleyCare.comida-13,0,100);
   if(Math.min(S.hurleyCare.agua,S.hurleyCare.comida)<=0)S.friend=clamp(S.friend-4,0,100);
   else if(Math.min(S.hurleyCare.agua,S.hurleyCare.comida)<=20)S.friend=clamp(S.friend-2,0,100);}
  /* morte só se a Vida zerar (sede, fome ou oxigênio zerados) */
- setTimeout(()=>{if(S.res.vida<=0){endGame('death');return;}startDay(S.day+1);},5600);}
-function finale(){hidePop();
- let kind=S.friend>=70?'alien':S.friend>=40?'human':'meteor';
- if(S.res.bat<8&&S.friend<55&&kind==='human')kind='meteor'; /* sinal fraco demais pro resgate humano */
- narrPriority('Dia 30. Algo enorme se aproxima da nave, tapando as estrelas…','Narrador');
- if(kind==='alien'){say('Hurley… essa nave é do seu povo? …É. É sim. Olha o tamanho disso!','happy');
-  setTimeout(()=>say('Povo Hurley! Jack vem junto! Jack amigo! Casa… dos dois!','happy','Hurley'),2600);}
- else if(kind==='human'){say('Resgate humano! BASA, aqui é o Jack! …Um lugar só? Como assim, um lugar só?!','scared');
-  setTimeout(()=>say('Jack vai. Hurley fica. …Não. Hurley junto. Sempre junto.','sad','Hurley'),2600);}
- else{say('Isso não é nave… é um meteoro. Hurley, corre!','scared');
-  setTimeout(()=>say(S.friend>=25?'Jack! Mão! Hurley ajuda!':'…Hurley vai. Jack… desculpa.','scared','Hurley'),2600);}
- setTimeout(()=>endGame(kind),5200);}
-function endGame(kind){S.mode='end';hidePop();$('endOv').hidden=false;$('sleepBtn').disabled=true;
+ setTimeout(()=>{if(S.res.vida<=0){startEnding('death');return;}startDay(S.day+1);},5600);}
+/* ---------- finais: TODOS com cutscene animada e legendada ---------- */
+/* Quem vem no dia 30 depende da amizade (e do sinal/bateria):
+   >=70 nave do Hurley leva os dois · 55–69 BASA leva os dois ·
+   40–54 BASA leva só o Jack (ou, sem sinal, meteoro e os dois à deriva) ·
+   25–39 nave do Hurley leva só ele · <25 meteoro e ele foge sozinho. */
+function endingKind(){const f=S.friend;
+ if(f>=70)return'alienTogether';
+ if(f>=40){if(f<55&&S.res.bat<8&&!S.flags.signal)return'meteorHelp';
+  return f>=55?'humanTogether':'humanAlone';}
+ if(f>=25)return'alienAlone';
+ return'meteorFlee';}
+function finale(){hidePop();S.taskDone=true;startEnding(endingKind());}
+const ENDING_DUR={alienTogether:16,alienAlone:15,humanTogether:15,humanAlone:15,
+ meteorHelp:14,meteorFlee:14,death:11};
+function startEnding(kind){hidePop();closeInventory();
+ S.mode='ending';S.lock=true;S.pending=null;S.pendingCare=null;S.walking=false;S.dest=null;
+ S.ending={kind:kind,t:0,dur:ENDING_DUR[kind]||14,done:false};
+ const gen=++S.endingGen;
+ $('skipBtn').hidden=false;$('endOv').hidden=true;
+ objective('assista à cutscene do final — ou aperte Pular cutscene.');
+ const at=(sec,fn)=>setTimeout(()=>{if(S.endingGen===gen&&S.mode==='ending'&&S.ending&&!S.ending.done)fn();},sec*1000);
+ const shipHum=()=>{if(!AC)return;const t0=AC.currentTime;
+  [196,147,98].forEach((f,i)=>tone(f,t0+i*.55,1.6,'sine',.07,f*.94));};
+ const radioBeeps=()=>{if(!AC)return;const t0=AC.currentTime;
+  [880,880,1175].forEach((f,i)=>tone(f,t0+i*.34,.16,'square',.045));
+  noise(1.2,.05,'bandpass',1100,t0+.1);};
+ if(kind==='alienTogether'){
+  narrPriority('Dia 30. A nave do povo do Hurley chega, tapando as estrelas de luz verde-azulada.');
+  at(.5,()=>{shipHum();say('Hurley… essa nave é do seu povo? …É. É sim. Olha o tamanho disso!','happy');});
+  at(3.4,()=>say('Povo Hurley! Casa! …Jack vem junto? Jack amigo. Casa… dos dois!','happy','Hurley'));
+  at(6.6,()=>say('Eu? Ir com você? …Parceiro, eu já perdi uma casa. Não vou perder outra. Eu vou.','calm'));
+  at(9.8,()=>say('Jack junto! Hurley feliz! Vem, vem!','happy','Hurley'));
+  at(12.4,()=>narr('Os dois flutuam até a nave, de mãozinha dada, e somem na luz da escotilha.'));
+  at(14.6,()=>narr('A nave parte. A Terra continua azul, lá embaixo — esperando um dia ouvir essa história.'));}
+ else if(kind==='alienAlone'){
+  narrPriority('Dia 30. A nave do povo do Hurley chega — enorme, silenciosa, brilhando.');
+  at(.5,()=>{shipHum();say('É o seu povo, Hurley. Vieram te buscar. …Vai, parceiro. Você merece ir pra casa.','sad');});
+  at(3.6,()=>say('Hurley vai. Jack… fica. …Desculpa, Jack.','sad','Hurley'));
+  at(6.6,()=>say('Não pede desculpa. Eu devia ter cuidado melhor de você. Boa viagem, Hurley.','sad'));
+  at(9.6,()=>narr('Ele olha pra trás uma última vez — e entra sozinho na nave.'));
+  at(12.4,()=>narr('A nave some entre as estrelas. Jack fica, olhando, nos módulos que sobraram.'));}
+ else if(kind==='humanTogether'){
+  narrPriority('Dia 30. Uma nave da BASA entra no alcance, chamando pelo rádio.');
+  at(.5,()=>{radioBeeps();say('Resgate! BASA, aqui é o Jack! …Um lugar só? Como assim, um lugar só?!','scared');});
+  at(3.6,()=>say('Jack vai. Hurley fica. …Não. Hurley junto. Sempre junto.','sad','Hurley'));
+  at(6.6,()=>say('Ouviu, BASA? Somos dois. Ou vão os dois, ou não vai ninguém. …É isso aí.','calm'));
+  at(9.6,()=>narr('A escotilha abre. Os dois se apertam no mesmo assento, rindo e chorando.'));
+  at(12.4,()=>say('Segura firme, parceiro. A gente tá voltando pra casa.','happy'));}
+ else if(kind==='humanAlone'){
+  narrPriority('Dia 30. Uma nave da BASA entra no alcance, chamando pelo rádio.');
+  at(.5,()=>{radioBeeps();say('Resgate da BASA! Hurley, a gente conseguiu! …Um lugar só. Só um.','scared');});
+  at(3.6,()=>say('Jack vai. Hurley fica. Casa Hurley… longe. Jack casa… perto.','sad','Hurley'));
+  at(6.6,()=>say('Eu volto pra te buscar. Prometo. Cuida da nave — e do Monza.','sad'));
+  at(9.6,()=>say('Jack amigo. Hurley espera. …Boa viagem, amigo.','sad','Hurley'));
+  at(12.4,()=>narr('A nave da BASA parte rumo à Terra. Hurley acena até ela virar só um ponto de luz.'));}
+ else if(kind==='meteorHelp'){
+  narrPriority('Dia 30. O que se aproxima não é nave nenhuma — é um meteoro. E o sinal, fraco demais, não chamou ninguém.');
+  at(.6,()=>say('Isso não é resgate… Hurley, corre! Pra cápsula, agora!','scared'));
+  at(3.4,()=>say('Jack! Mão! Hurley ajuda! Junto, junto!','scared','Hurley'));
+  at(6.2,()=>say('Segura em mim, parceiro. Não solta. Não solta!','scared'));
+  at(8.6,()=>{explosionSfx();narr('[o meteoro atinge os módulos que sobraram]');});
+  at(11,()=>narr('À deriva, os dois dividem o silêncio — e a última garrafa — esperando o próximo sinal. Juntos.'));}
+ else if(kind==='meteorFlee'){
+  narrPriority('Dia 30. Não é nave. É um meteoro — e não há resgate a caminho.');
+  at(.6,()=>say('Hurley! O meteoro! Vem pra cá, parceiro, rápido!','scared'));
+  at(3.4,()=>say('…Hurley vai. Jack… desculpa. Desculpa.','scared','Hurley'));
+  at(6.2,()=>say('Hurley? HURLEY! …Não. Não me deixa sozinho de novo…','sad'));
+  at(8.8,()=>{explosionSfx();narr('[o meteoro atinge os módulos que sobraram]');});
+  at(11.2,()=>narr(S.flags.pod
+   ?'Jack se lança na cápsula de fuga e fica à deriva, olhando a cápsula do Hurley sumir entre as estrelas.'
+   :'Jack fica nos destroços, olhando a cápsula do Hurley sumir entre as estrelas.'));}
+ else{ /* death: curta, respeitosa, sem pressa */
+  narrPriority('A nave continua girando, devagar, em silêncio.');
+  if(S.hurleyFree){
+   at(1.2,()=>say('Jack? …Jack amigo. Acorda, Jack. Á-gua… a-mi-go…','sad','Hurley'));
+   at(4.4,()=>narr('Hurley fica ao lado dele, repetindo a palavra que aprendeu: “amigo”.'));}
+  else if(S.metHurley){
+   if(knowsHurleyName())at(1.2,()=>say('Jack? …Ar bom. Jack… responde.','sad','Hurley'));
+   else at(1.2,()=>narr('[da cápsula separada, batidas fraquinhas… toc… toc…]','???'));
+   at(4.4,()=>narr('Ninguém responde. Os cristais da cápsula brilham fraquinho, no escuro.'));}
+  else{
+   at(1.2,()=>narr('O Monza 86 continua na prateleira. A Lua continua fazendo pose.'));
+   at(4.4,()=>narr('Jack descansou. A nave, não: ela gira, esperando alguém que não vem.'));}
+  at(7.6,()=>narr('Em algum lugar lá embaixo, a Terra continua azul.'));}
+ renderHUD();}
+function finishEnding(){if(!S.ending||S.ending.done)return;
+ const kind=S.ending.kind;S.ending.done=true;S.ending.t=S.ending.dur;S.endingGen++;
+ $('skipBtn').hidden=true;
+ subQueue=[];subBusy=false;subGen++;subNow=null; /* legenda da cutscene não vaza pro resumo */
+ endGame(kind);}
+function endGame(kind){S.mode='end';S.lock=true;hidePop();$('endOv').hidden=false;$('sleepBtn').disabled=true;
  const sum='\n\n📋 Resumo da jornada — dias sobrevividos: '+S.day+' de 30'
   +' · '+(S.metHurley?(knowsHurleyName()?'Amizade com Hurley: ':'Confiança do vizinho da cápsula: ')+Math.round(S.friend)+'%':'nunca se conheceram')
   +' · Escolhas feitas: '+S.choicesMade
   +' · Tesouros inúteis guardados: '+S.funnyItems.length
   +' · Estoque final: '+S.stock.agua+' garrafas, '+S.stock.comida+' rações, '+S.stock.remedio+' remédio(s).';
  const T={
-  alien:['A NAVE DE HURLEY','O povo do Hurley veio buscá-lo — e ele se recusou a entrar sem você. Jack, o cowboy astronauta, embarca numa nave que não é humana, com o melhor amigo que já teve, rumo a um céu novo. Em algum lugar lá embaixo, a Terra continua azul. Um dia, quem sabe, ele volta pra contar.'],
-  human:['RESGATE','A nave de resgate só tinha um lugar. Jack olhou pro Hurley, o Hurley olhou pra Jack — e os dois se apertaram no mesmo assento, rindo e chorando, enquanto a cápsula subia. A BASA nunca entendeu o relatório. Jack nunca ligou. Voltaram os dois.'],
-  meteor:['METEORO','O meteoro atingiu os módulos que sobraram. '+(S.friend>=25
-    ?'No último segundo, uma mãozinha puxou Jack pra cápsula de fuga. Sobreviveram os dois, à deriva, dividindo a última garrafa — esperando o próximo sinal, juntos.'
-    :'Hurley escapou sozinho na cápsula dele. Jack '+(S.flags.pod?'se lançou na cápsula de fuga e ficou à deriva, olhando a nave partir sem ele.':'ficou nos destroços, olhando a cápsula dele sumir entre as estrelas.')+' Algumas amizades precisam de mais cuidado do que ele soube dar.')],
-  death:['A DERIVA','Os recursos — ou o corpo — acabaram no dia '+S.day+', antes do resgate. '+(S.hurleyFree?'Hurley ficou ao lado dele até o fim, repetindo a palavra que aprendeu: “amigo”.':'A nave continua girando em silêncio, com o Monza 86 na prateleira.')+' Tente de novo: beba e coma antes da barrinha zerar, guarde estoque e cuide de quem tá do seu lado.']};
+  alienTogether:['A NAVE DE HURLEY','O povo do Hurley veio buscá-lo — e ele se recusou a entrar sem você. Jack, o cowboy astronauta, embarca numa nave que não é humana, com o melhor amigo que já teve, rumo a um céu novo. Em algum lugar lá embaixo, a Terra continua azul. Um dia, quem sabe, ele volta pra contar.'],
+  alienAlone:['ELE FOI EMBORA','A nave do povo dele veio — e ele entrou sozinho, olhando pra trás uma última vez. Jack ficou nos módulos que sobraram, com o Monza, a Lua e o silêncio. Algumas amizades precisam de mais cuidado do que ele soube dar. Se um dia uma luz verde-azulada voltar… ele vai estar esperando, com água e ração divididas.'],
+  humanTogether:['RESGATE','A nave de resgate só tinha um lugar. Jack olhou pro Hurley, o Hurley olhou pra Jack — e os dois se apertaram no mesmo assento, rindo e chorando, enquanto a cápsula subia. A BASA nunca entendeu o relatório. Jack nunca ligou. Voltaram os dois.'],
+  humanAlone:['UM LUGAR SÓ','A nave da BASA só tinha um lugar — e dessa vez foi só o Jack que embarcou. Hurley acenou dos módulos até a nave virar um ponto de luz. Jack voltou pra Terra com uma promessa no bolso: voltar pra buscar o amigo. A BASA que se prepare: ele não costuma desistir.'],
+  meteorHelp:['METEORO — JUNTOS À DERIVA','O meteoro atingiu os módulos que sobraram — mas uma mãozinha puxou Jack pra longe no último segundo. Sobreviveram os dois, à deriva, dividindo a última garrafa e esperando o próximo sinal. Juntos, como sempre devia ter sido.'],
+  meteorFlee:['METEORO','O meteoro atingiu os módulos que sobraram. Hurley escapou sozinho na cápsula dele. Jack '+(S.flags.pod?'se lançou na cápsula de fuga e ficou à deriva, olhando a nave partir sem ele.':'ficou nos destroços, olhando a cápsula dele sumir entre as estrelas.')+' Algumas amizades precisam de mais cuidado do que ele soube dar.'],
+  death:['A DERIVA','Os recursos — ou o corpo — acabaram no dia '+S.day+', antes do resgate. '+(S.hurleyFree?'Hurley ficou ao lado dele até o fim, repetindo a palavra que aprendeu: “amigo”.':'A nave continua girando em silêncio, com o Monza 86 na prateleira.')+' Tente de novo: beba e coma antes da barrinha zerar, pegue as caixas lá fora, busque suprimentos quando der — e cuide de quem tá do seu lado.']};
  const t=T[kind]||T.death;
  $('endTitle').innerHTML=t[0];
  $('endText').textContent=t[1]+sum;
- narr('Fim da jornada no dia '+S.day+'. '+(S.metHurley?(knowsHurleyName()?'Amizade com Hurley: ':'Confiança do vizinho da cápsula: ')+Math.round(S.friend)+'%':'—')+'.');}
+ narr('Fim da jornada no dia '+S.day+'. '+(S.metHurley?(knowsHurleyName()?'Amizade com Hurley: ':'Confiança do vizinho da cápsula: ')+Math.round(S.friend)+'%':'—')+'.');
+ renderHUD();}
 /* ---------- save, menu, pause e opções (fluxo) ---------- */
 function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
  if(d&&d.v===1&&d.day>=1&&d.day<=30&&d.res&&d.stock)return d;}catch(e){}return null;}
@@ -1105,7 +1190,7 @@ function saveGame(){ /* só em momento estável: nunca no meio de cutscene, sono
   friend:S.friend,metHurley:S.metHurley,hurleyFree:S.hurleyFree,hurleyCare:S.hurleyCare,taskDone:S.taskDone,
   flags:S.flags,choicesMade:S.choicesMade,inv:S.inv,learned:S.learned,leakFixed:S.leakFixed,
   filterFixed:S.filterFixed,radioHeard:S.radioHeard,eggDone:S.eggDone,prepared:S.prepared,
-  used:S.used,knockHeard:S.knockHeard,funnyItems:S.funnyItems,x:S.x,dir:S.dir,
+  used:S.used,knockHeard:S.knockHeard,funnyItems:S.funnyItems,x:S.x,dir:S.dir,fetchReadyDay:S.fetchReadyDay,
   cratesGot:S.crates.map(c=>!!c.got),
   objective:$('objective').textContent.replace(/^Objetivo: /,'')};
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){return false;}
@@ -1150,6 +1235,7 @@ function loadJourney(){const d=readSave();if(!d)return;
  S.learned=!!d.learned;S.leakFixed=!!d.leakFixed;S.filterFixed=!!d.filterFixed;
  S.radioHeard=!!d.radioHeard;S.eggDone=!!d.eggDone;S.prepared=!!d.prepared;
  S.used=d.used||{};S.knockHeard=d.knockHeard||0;S.funnyItems=d.funnyItems||[];
+ S.fetchReadyDay=clamp(d.fetchReadyDay||17,17,33);
  S.x=clamp(d.x||640,110,1170);S.tx=S.x;S.dir=d.dir===-1?-1:1;
  (d.cratesGot||[]).forEach((got,i)=>{if(S.crates[i])S.crates[i].got=!!got;});
  S.mode='play';S.lock=false;S.busy=false;S.pending=null;S.walking=false;
@@ -1171,7 +1257,7 @@ function requestNewJourney(origin){const d=readSave();
   'Você tem uma jornada salva no Dia '+d.day+' de 30. Iniciar uma nova jornada apaga esse progresso pra sempre.',
   'Sim, começar do Dia 1',startNewJourney,origin);
  else startNewJourney();}
-function canPause(){return SCREEN==='game'&&['play','cut','scene','sleep'].includes(S.mode);}
+function canPause(){return SCREEN==='game'&&['play','cut','scene','sleep','ending'].includes(S.mode);}
 function pauseGame(reason){if(PAUSED||!canPause())return;
  PAUSED=true;SCREEN='pause';closeInventory();saveGame();
  $('pauseTitle').textContent=reason==='idle'?'⏸ PAUSADO POR INATIVIDADE':'⏸ PAUSADO';
@@ -1262,7 +1348,7 @@ $('volMusic').addEventListener('input',e=>{S.volMusic=e.target.value/100;if(S.vo
 $('restartBtn').onclick=()=>{if(!PAUSED)requestNewJourney('game');};
 $('againBtn').onclick=()=>requestNewJourney('game');
 $('endMenuBtn').onclick=()=>showMenu();
-$('skipBtn').onclick=()=>{if(PAUSED)return;if(S.mode==='cut')finishCut();else if(S.mode==='scene')finishScene();};
+$('skipBtn').onclick=()=>{if(PAUSED)return;if(S.mode==='cut')finishCut();else if(S.mode==='scene')finishScene();else if(S.mode==='ending')finishEnding();};
 
 /* menu / pause / opções / sair */
 $('newBtn').onclick=()=>requestNewJourney('menu');
@@ -1765,12 +1851,12 @@ function startScene(kind){S.mode='scene';S.scene={kind:kind,t:0};S.lock=true;S.p
 function finishScene(){if(!S.scene)return;const kind=S.scene.kind;S.scene=null;
  $('skipBtn').hidden=true;S.mode='play';S.lock=false;S.taskDone=true;
  if(kind==='meet'){S.metHurley=true;S.friend=Math.max(S.friend,25);
-  S.stock.agua+=5;S.stock.comida+=4;applyFx({bat:15,san:6},S.x);
-  objective('você achou água, rações e bateria na cápsula — e alguém preso lá dentro. Durma quando quiser.');
-  say('Peguei água, ração e bateria… e um vizinho. Ele tá sem oxigênio lá dentro, coitado.','calm');
+  S.stock.agua+=2;S.stock.comida+=1;applyFx({bat:15,san:6},S.x);
+  objective('você achou um pouco de água, uma ração e bateria na cápsula — e alguém preso lá dentro. O estoque continua apertado: durma quando quiser.');
+  say('Duas garrafas, uma ração e bateria… pouco. E um vizinho. Ele tá sem oxigênio lá dentro, coitado.','calm');
   setTimeout(()=>narr('[toc… toc-toc… toc… — batidas ritmadas vindas da cápsula]','???'),2800);}
  else{S.hurleyFree=true;S.hurleyCare={agua:72,comida:72};S.friend=clamp(S.friend+10,0,100);
-  S.stock.agua+=3;S.stock.comida+=3;applyFx({san:12},S.x);
+  S.stock.agua+=1;S.stock.comida+=1;applyFx({san:12},S.x);
   objective('Hurley livre e morando com você! Clique na água ou nas rações pra dar água e comida pra ele também — durma quando quiser.');
   say('Pronto. Dois sobreviventes, uma nave torta e um Monza de estimação. A gente se vira.','happy');}
  renderHUD();}
@@ -1819,6 +1905,233 @@ function drawScene(t){const sc=S.scene,p=clamp(sc.t/9.5,0,1);
   if(p>.2)txt('HURLEY',hx,hy-158,17,'#9fe8c8',800);}
  txt(sc.kind==='meet'?'DIA 10 — A CÁPSULA SEPARADA':'DIA 16 — HURLEY LIVRE',640,92,31,'#ffffff',800);
  vignette(.36);letterbox();}
+
+
+/* ---------- cutscenes dos finais: desenho ---------- */
+function seg(p,a,b){const q=clamp((p-a)/(b-a),0,1);return q*q*(3-2*q);}
+function alienShip(x,y,s,t,hatch){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ /* rastro de luz */
+ ctx.fillStyle=rg(150,10,190,[[0,'rgba(110,255,205,.34)'],[1,'rgba(110,255,205,0)']]);
+ ell(150,10,190,44);ctx.fill();
+ /* casco perolado em cúpula, igual ao casquinho do Hurley */
+ ctx.save();ctx.shadowColor='rgba(110,255,205,.45)';ctx.shadowBlur=34;
+ ctx.fillStyle=lg(-190,-120,190,80,[[0,'#fdf8ec'],[.35,'#dff3e9'],[.62,'#a9d8d2'],[.85,'#7fb5b8'],[1,'#5d8f96']]);
+ ctx.beginPath();ctx.ellipse(0,0,196,96,0,Math.PI,0);
+ ctx.quadraticCurveTo(120,64,0,66);ctx.quadraticCurveTo(-130,64,-196,0);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.strokeStyle='rgba(74,132,132,.65)';ctx.lineWidth=3;
+ ctx.beginPath();ctx.ellipse(0,0,196,96,0,Math.PI,0);
+ ctx.quadraticCurveTo(120,64,0,66);ctx.quadraticCurveTo(-130,64,-196,0);ctx.stroke();
+ /* placas hexagonais */
+ ctx.save();ctx.beginPath();ctx.ellipse(0,-6,188,88,0,Math.PI,0);
+ ctx.quadraticCurveTo(110,54,0,56);ctx.quadraticCurveTo(-120,54,-188,-6);ctx.closePath();ctx.clip();
+ const cols=['rgba(190,240,220,.30)','rgba(255,224,232,.30)','rgba(196,228,255,.30)','rgba(255,243,205,.32)'];
+ let pi=0;
+ for(let row=0;row<4;row++)for(let col=0;col<8;col++){
+  const hx=-168+col*48+(row%2?24:0),hy=-78+row*38;
+  ctx.beginPath();
+  for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;
+   const px=hx+Math.cos(a)*27,py=hy+Math.sin(a)*27;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.closePath();ctx.fillStyle=cols[pi++%cols.length];ctx.fill();
+  ctx.strokeStyle='rgba(84,150,148,.4)';ctx.lineWidth=2;ctx.stroke();}
+ ctx.fillStyle='rgba(255,255,255,.35)';ell(-70,-66,84,24);ctx.fill();
+ ctx.restore();
+ /* cristais luminosos no casco */
+ [[-128,-30,15],[-38,-62,18],[58,-56,16],[132,-24,14],[0,-14,13]].forEach((c,ci)=>{
+  const cp=.6+.4*Math.sin(t*3.2+ci*1.7);
+  ctx.fillStyle='rgba(110,255,205,'+(.22*cp)+')';circ(c[0],c[1],c[2]*2.6);ctx.fill();
+  ctx.save();ctx.shadowColor='rgba(46,230,168,.95)';ctx.shadowBlur=18*cp;
+  ctx.fillStyle=lg(c[0],c[1]-c[2],c[0],c[1]+c[2],[[0,'#eafff3'],[.45,'#63f2bc'],[1,'#087a63']]);
+  ctx.beginPath();ctx.moveTo(c[0],c[1]-c[2]);ctx.lineTo(c[0]+c[2]*.78,c[1]-c[2]*.28);
+  ctx.lineTo(c[0]+c[2]*.52,c[1]+c[2]*.82);ctx.lineTo(c[0]-c[2]*.52,c[1]+c[2]*.82);
+  ctx.lineTo(c[0]-c[2]*.78,c[1]-c[2]*.28);ctx.closePath();ctx.fill();ctx.restore();});
+ /* anteninhas */
+ [[-52,-92,-1],[52,-94,1]].forEach((a,ai)=>{
+  const wig=Math.sin(t*2.6+ai*2.1)*7,tx=a[0]+a[2]*26+wig,ty=a[1]-44;
+  ctx.strokeStyle='rgba(74,132,132,.8)';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(a[0]+a[2]*8,a[1]-28,tx,ty);ctx.stroke();
+  ctx.save();ctx.shadowColor='rgba(120,255,215,.95)';ctx.shadowBlur=16;
+  ctx.fillStyle='#a9ffe0';circ(tx,ty,7.5);ctx.fill();ctx.restore();});
+ /* borda segmentada */
+ ctx.strokeStyle='rgba(240,205,220,.9)';ctx.lineWidth=10;
+ ctx.beginPath();ctx.moveTo(-188,2);ctx.quadraticCurveTo(0,62,188,2);ctx.stroke();
+ ctx.strokeStyle='rgba(84,150,148,.55)';ctx.lineWidth=3;
+ for(let i=0;i<=10;i++){const u=i/10,bx=lerp(-188,188,u);
+  const by=(1-u)*(1-u)*2+2*(1-u)*u*62+u*u*2;
+  ctx.beginPath();ctx.moveTo(bx,by-6);ctx.lineTo(bx,by+6);ctx.stroke();}
+ /* escotilha do lado esquerdo: abre com luz */
+ const ho=clamp(hatch,0,1);
+ ctx.fillStyle='#06231f';ell(-168,16,34,42);ctx.fill();
+ if(ho>0){ctx.fillStyle=rg(-168,16,60,[[0,'rgba(190,255,230,'+(.95*ho)+')'],[1,'rgba(110,255,205,0)']]);
+  ell(-168,16,52*ho+8,62*ho+8);ctx.fill();
+  ctx.fillStyle='rgba(234,255,243,'+ho+')';ell(-168,16,26*ho,34*ho);ctx.fill();}
+ ctx.strokeStyle='rgba(74,132,132,.85)';ctx.lineWidth=4;ell(-168,16,34,42);ctx.stroke();
+ ctx.restore();}
+function basaShip(x,y,s,t,hatch,flame){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ if(flame>0){const fl=(90+Math.sin(t*38)*18)*flame;
+  ctx.fillStyle=rg(196,0,fl,[[0,'rgba(255,243,176,.95)'],[.4,'rgba(255,158,0,.7)'],[1,'rgba(255,59,48,0)']]);
+  ell(196+fl*.4,0,fl*.72,30);ctx.fill();
+  ctx.fillStyle=lg(168,0,196+fl,0,[[0,'#fffbe8'],[.35,'#ffd60a'],[.7,'#ff7b00'],[1,'rgba(255,59,48,0)']]);
+  ctx.beginPath();ctx.moveTo(170,-17);ctx.quadraticCurveTo(196+fl*.6,-8,200+fl,0);
+  ctx.quadraticCurveTo(196+fl*.6,8,170,17);ctx.closePath();ctx.fill();}
+ /* painel solar */
+ ctx.save();ctx.translate(66,-84);ctx.rotate(.1);
+ ctx.fillStyle=lg(-84,-26,84,26,[[0,'#2c4a8a'],[1,'#13265c']]);rr(-84,-26,168,52,5);ctx.fill();
+ ctx.strokeStyle='rgba(150,200,255,.7)';ctx.lineWidth=1.6;rr(-84,-26,168,52,5);ctx.stroke();
+ for(let i=1;i<7;i++){ctx.beginPath();ctx.moveTo(-84+i*24,-26);ctx.lineTo(-84+i*24,26);ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(-84,0);ctx.lineTo(84,0);ctx.stroke();ctx.restore();
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(56,-40);ctx.lineTo(66,-62);ctx.stroke();
+ /* corpo da nave de resgate */
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=30;ctx.shadowOffsetY=10;
+ ctx.fillStyle=lg(0,-62,0,62,[[0,'#ffffff'],[.4,'#dbe3ef'],[.78,'#aebbd2'],[1,'#7e90b0']]);
+ rr(-186,-58,372,116,56);ctx.fill();ctx.restore();
+ ctx.strokeStyle='rgba(90,108,140,.6)';ctx.lineWidth=2.4;rr(-186,-58,372,116,56);ctx.stroke();
+ ctx.fillStyle='#f2792f';ctx.fillRect(-186,26,372,13);
+ ctx.fillStyle='#31456e';ctx.fillRect(-186,-58+8,372,5);
+ ctx.strokeStyle='rgba(120,140,175,.5)';ctx.lineWidth=2;
+ [-96,-8,80].forEach(px=>{ctx.beginPath();ctx.moveTo(px,-56);ctx.lineTo(px,56);ctx.stroke();});
+ /* janelas acesas */
+ [-118,-34,50,124].forEach((wx,i)=>{
+  ctx.save();ctx.shadowColor='#ffd98a';ctx.shadowBlur=14;
+  ctx.fillStyle='#ffe2a8';circ(wx,-16,17);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#54688f';ctx.lineWidth=3.4;circ(wx,-16,17);ctx.stroke();
+  ctx.fillStyle='rgba(120,80,30,.55)';ell(wx+4,-8,6,9);ctx.fill();circ(wx+4,-20,4.4);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.65)';ell(wx-6,-24,4.6,6.4);ctx.fill();});
+ txt('BASA',18,24,34,'#14306e',800);
+ txt('RESGATE',18,50,15,'#54688f',700);
+ /* farol e antena */
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=3.4;ctx.beginPath();
+ ctx.moveTo(148,-52);ctx.lineTo(182,-92);ctx.stroke();
+ ctx.fillStyle=Math.sin(t*5)>.1?'#ff6b5e':'#6b2a24';circ(183,-93,5);ctx.fill();
+ /* escotilha esquerda */
+ const ho=clamp(hatch,0,1);
+ ctx.fillStyle='#0a1428';ell(-172,2,30,40);ctx.fill();
+ if(ho>0){ctx.fillStyle=rg(-172,2,54,[[0,'rgba(255,240,200,'+(.95*ho)+')'],[1,'rgba(255,210,130,0)']]);
+  ell(-172,2,46*ho+8,56*ho+8);ctx.fill();
+  ctx.fillStyle='rgba(255,248,226,'+ho+')';ell(-172,2,22*ho,32*ho);ctx.fill();}
+ ctx.strokeStyle='#54688f';ctx.lineWidth=4;ell(-172,2,30,40);ctx.stroke();
+ /* bocal do motor */
+ ctx.fillStyle='#26314d';ctx.beginPath();ctx.moveTo(178,-20);ctx.lineTo(198,-27);
+ ctx.lineTo(198,27);ctx.lineTo(178,20);ctx.closePath();ctx.fill();
+ ctx.restore();}
+function beam(x0,y0,x1,y1,w,color,alpha){ctx.save();ctx.globalAlpha=alpha;
+ ctx.fillStyle=lg(x0,y0,x1,y1,[[0,color],[1,'rgba(255,255,255,0)']]);
+ ctx.beginPath();ctx.moveTo(x0,y0-w*.24);ctx.lineTo(x1,y1-w);ctx.lineTo(x1,y1+w);
+ ctx.lineTo(x0,y0+w*.24);ctx.closePath();ctx.fill();ctx.restore();}
+function debrisBurst(cx,cy,p,t){for(let i=0;i<44;i++){const a=i*2.399,d=p*(90+srand(i*3)*430);
+  const dx=cx+Math.cos(a)*d,dy=cy+Math.sin(a)*d*.62;
+  ctx.save();ctx.translate(dx,dy);ctx.rotate(i+p*(2+srand(i)*4));
+  ctx.fillStyle=i%6===0?'#ffb347':(i%3?'#8fa0bd':'#54688f');
+  const w2=6+srand(i*7)*19;ctx.fillRect(-w2/2,-3,w2,6);
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(-w2/2,-3,w2,1.8);ctx.restore();
+  if(i%4===0){ctx.fillStyle='rgba(255,190,90,'+clamp(1-p,0,1)+')';circ(dx+13,dy-8,2.2);ctx.fill();}}}
+const ENDING_TITLE={alienTogether:'DIA 30 — A NAVE DE HURLEY',alienAlone:'DIA 30 — A NAVE DE HURLEY',
+ humanTogether:'DIA 30 — RESGATE DA BASA',humanAlone:'DIA 30 — RESGATE DA BASA',
+ meteorHelp:'DIA 30 — METEORO',meteorFlee:'DIA 30 — METEORO',death:'A DERIVA'};
+function drawEnding(t){const e=S.ending;if(!e)return;
+ const kind=e.kind,p=clamp(e.t/e.dur,0,1);
+ spaceBg(t);earth(1132,130,52);moon(148,110,36);
+ const impact=(kind==='meteorHelp'||kind==='meteorFlee')?seg(p,.60,.70):0;
+ const shake=impact>0&&impact<1?Math.sin(t*46)*5*(1-impact):0;
+ ctx.save();ctx.translate(shake,shake*.6);
+ /* os módulos que sobraram, à esquerda */
+ const modRot=Math.sin(t*.5)*.02+impact*.16;
+ moduleShip(322-impact*46,398+impact*26,1.04,modRot,t,true);
+ ctx.restore();
+ const jackAt=(x,y,sc,dir,reach,alpha)=>{ctx.save();ctx.globalAlpha=alpha==null?1:alpha;
+  astronaut(x,y,sc,dir,0,jackOpts({name:'JACK',reach:!!reach,shadow:false}));ctx.restore();};
+ const hurleyAt=(x,y,sc,dir,mood,alpha)=>{ctx.save();ctx.globalAlpha=alpha==null?1:alpha;
+  alien(x,y,sc,dir,t,{swim:true,shadow:false,mood:mood});ctx.restore();};
+ if(kind==='alienTogether'||kind==='alienAlone'){
+  const together=kind==='alienTogether';
+  const arrive=seg(p,0,.20),depart=seg(p,.82,1);
+  const sx=lerp(1500,952,arrive)+depart*620,sy=lerp(190,302,arrive)-depart*150;
+  const ss=lerp(.72,1,arrive)*(1-depart*.34);
+  const hatch=seg(p,.18,.30)*(1-seg(p,.80,.88));
+  if(hatch>0)beam(sx-168*ss,sy+16*ss,640,486,86,'rgba(140,255,220,.30)',hatch*.8);
+  alienShip(sx,sy,ss,t,hatch);
+  const hx0=sx-168*ss,hy0=sy+70*ss;
+  if(together){
+   /* Hurley vai até a nave, volta pra convidar o Jack, e os dois entram juntos */
+   const goShip=seg(p,.24,.40),comeBack=seg(p,.44,.58),both=seg(p,.62,.82);
+   let hx=lerp(452,706,goShip),hy=lerp(492,442,goShip);
+   hx=lerp(hx,548,comeBack);hy=lerp(hy,492,comeBack);
+   hx=lerp(hx,hx0,both);hy=lerp(hy,hy0,both);
+   let jx=lerp(566,hx0+16,both),jy=lerp(496,hy0+8,both);
+   const fade=1-seg(p,.78,.84);
+   if(fade>0){jackAt(jx,jy,.96*(1-both*.42),1,p>.40&&p<.62,fade);
+    hurleyAt(hx,hy,1.02*(1-both*.42),both>.1?1:(comeBack>.1&&comeBack<.95?-1:1),'happy',fade);
+    if(p>.30&&p<.80)txt('HURLEY',hx,hy-158*(1-both*.42),17,'#9fe8c8',800);}}
+  else{
+   /* Hurley entra sozinho; Jack alcança a mão e fica olhando */
+   const go=seg(p,.30,.68),fade=1-seg(p,.66,.74);
+   const hx=lerp(452,hx0,go),hy=lerp(492,hy0,go);
+   jackAt(566,496,.96,1,p>.28&&p<.74,1);
+   if(fade>0){hurleyAt(hx,hy,1.02*(1-go*.42),go>.62?-1:1,'sad',fade);
+    if(p>.30&&p<.70)txt('HURLEY',hx,hy-158*(1-go*.42),17,'#9fe8c8',800);}}}
+ else if(kind==='humanTogether'||kind==='humanAlone'){
+  const together=kind==='humanTogether';
+  const arrive=seg(p,0,.20),depart=seg(p,.82,1);
+  const sx=lerp(1520,962,arrive)+depart*560,sy=lerp(176,296,arrive)-depart*190;
+  const ss=lerp(.7,1,arrive)*(1-depart*.4);
+  const hatch=seg(p,.18,.30)*(1-seg(p,.80,.88));
+  if(hatch>0)beam(sx-172*ss,sy+2*ss,630,490,80,'rgba(255,226,168,.30)',hatch*.8);
+  basaShip(sx,sy,ss,t,hatch,depart);
+  const hx0=sx-172*ss,hy0=sy+62*ss;
+  if(together){
+   const both=seg(p,.56,.80),fade=1-seg(p,.76,.83);
+   if(fade>0){jackAt(lerp(566,hx0+14,both),lerp(496,hy0+6,both),.96*(1-both*.44),1,p>.30&&p<.56,fade);
+    hurleyAt(lerp(452,hx0-6,both),lerp(492,hy0,both),1.02*(1-both*.44),1,'happy',fade);
+    if(p>.30&&p<.78)txt('HURLEY',lerp(452,hx0-6,both),lerp(492,hy0,both)-158*(1-both*.44),17,'#9fe8c8',800);}}
+  else{
+   const go=seg(p,.46,.72),fade=1-seg(p,.68,.76);
+   hurleyAt(452,492,1.02,1,'calm',1); /* acenando, cristais tristinhos na legenda */
+   if(p<.80)txt('HURLEY',452,334,17,'#9fe8c8',800);
+   if(fade>0)jackAt(lerp(566,hx0+10,go),lerp(496,hy0+6,go),.96*(1-go*.44),go>.6?-1:1,p>.30&&p<.46,fade);}}
+ else if(kind==='meteorHelp'||kind==='meteorFlee'){
+  const help=kind==='meteorHelp';
+  const mp=seg(p,.04,.62);
+  const mx=lerp(1420,352,mp*mp),my=lerp(84,372,mp*mp);
+  if(impact<1)asteroid(mx,my,30+mp*44,.7,t);
+  if(impact>0){const fp=impact;
+   ctx.fillStyle=rg(352,382,240*fp+40,[[0,'rgba(255,243,176,'+(.95*(1-fp*.55))+')'],
+    [.45,'rgba(255,123,0,'+(.55*(1-fp*.6))+')'],[1,'rgba(255,59,48,0)']]);
+   circ(352,382,240*fp+40);ctx.fill();
+   debrisBurst(352,382,seg(p,.62,1),t);}
+  if(help){
+   /* os dois escapam juntos e derivam lado a lado */
+   const esc=seg(p,.24,.60),drift=seg(p,.60,1);
+   closedCapsule(lerp(700,884,esc)+drift*120,lerp(452,408,esc)-drift*36,.92,.14,t);
+   jackAt(lerp(566,792,esc)+drift*120,lerp(496,470,esc)-drift*36,.96,1,p>.24&&p<.62,1);
+   hurleyAt(lerp(452,688,esc)+drift*120,lerp(492,466,esc)-drift*36,1.02,1,p<.62?'scared':'calm',1);
+   if(p>.24)txt('HURLEY',lerp(452,688,esc)+drift*120,lerp(492,466,esc)-drift*36-158,17,'#9fe8c8',800);}
+  else{
+   /* Hurley foge na cápsula dele; Jack fica */
+   const flee=seg(p,.20,.48),away=seg(p,.48,.92);
+   const capX=lerp(706,1240,away),capY=lerp(430,150,away);
+   closedCapsule(capX,capY,1.06*(1-away*.55),.16,t);
+   const hFade=1-seg(p,.42,.50);
+   if(hFade>0){hurleyAt(lerp(452,capX-30,flee),lerp(492,capY+44,flee),1.02*(1-flee*.4),1,'scared',hFade);
+    txt('HURLEY',lerp(452,capX-30,flee),lerp(492,capY+44,flee)-158,17,'#9fe8c8',800);}
+   if(S.flags.pod&&p>.62)closedCapsule(700+seg(p,.62,1)*90,540-seg(p,.62,1)*30,.8,-.1,t);
+   jackAt(566+seg(p,.62,1)*70,496-seg(p,.62,1)*22,.96,1,p>.20&&p<.70,1);}}
+ else{ /* death */
+  const dark=seg(p,.10,.85);
+  if(S.metHurley&&!S.hurleyFree){
+   closedCapsule(1010,330+Math.sin(t*.7)*6,1.5,.14,t);
+   const gx=1010+34*1.5,gy=330-4*1.5+Math.sin(t*.7)*6;
+   [[-5,1],[1,-3],[6,2]].forEach((c,ci)=>{
+    const cp=(.35+.65*Math.abs(Math.sin(t*1.4+ci*1.8)))*(1-dark*.6);
+    ctx.fillStyle='rgba(110,255,205,'+(.18*cp)+')';circ(gx+c[0]*2,gy+c[1]*2,13);ctx.fill();
+    ctx.save();ctx.shadowColor='rgba(46,230,168,.9)';ctx.shadowBlur=9*cp;
+    ctx.fillStyle='rgba(150,255,220,'+(.35+.6*cp)+')';circ(gx+c[0]*2,gy+c[1]*2,3.4);ctx.fill();ctx.restore();});}
+  ctx.save();ctx.translate(612,486+Math.sin(t*.8)*6);ctx.rotate(-.16-dark*.12);
+  astronaut(0,0,1.02,1,0,jackOpts({name:'JACK',shadow:false}));ctx.restore();
+  if(S.hurleyFree){hurleyAt(492,492+Math.sin(t*1.1)*4,1.04,1,'sad',1);
+   txt('HURLEY',492,334,17,'#9fe8c8',800);}
+  ctx.fillStyle='rgba(2,3,12,'+(dark*.72)+')';ctx.fillRect(0,0,W,H);}
+ txt(ENDING_TITLE[kind]||'',640,92,32,'#ffffff',800);
+ if(p<.05){ctx.fillStyle='rgba(2,3,10,'+(1-p/.05)+')';ctx.fillRect(0,0,W,H);}
+ vignette(.38);letterbox();}
 
 function drawShip(t){spaceBg(t);
  /* uma nave passa ao fundo de vez em quando */
@@ -2731,11 +3044,14 @@ function frame(now){const rawDt=Math.min(.05,(now-last)/1000);last=now;menuT+=ra
  if(PAUSED){ /* congelado: desenha o mesmo instante, sem avançar nada */
   if(S.mode==='cut')drawCut(S.time);
   else if(S.mode==='scene'&&S.scene)drawScene(S.time);
+  else if((S.mode==='ending'||S.mode==='end')&&S.ending)drawEnding(S.time);
   else drawShip(S.time);
   requestAnimationFrame(frame);return;}
  const dt=rawDt;S.time+=dt;
  if(S.mode==='cut'){S.cutT+=dt;drawCut(S.time);if(S.cutT>=20)finishCut();}
  else if(S.mode==='scene'){S.scene.t+=dt;drawScene(S.time);if(S.scene.t>=9.5)finishScene();}
+ else if(S.mode==='ending'&&S.ending){S.ending.t+=dt;drawEnding(S.time);if(S.ending.t>=S.ending.dur)finishEnding();}
+ else if(S.mode==='end'&&S.ending){drawEnding(S.time);}
  else{ /* andar pelo chão: até o ponto clicado, inclusive pra frente/trás */
   const dx=S.tx-S.x,dy=S.ty-S.y,dist=Math.hypot(dx,dy);
   if(S.mode==='play'&&dist>4){S.walking=true;if(Math.abs(dx)>3)S.dir=dx>0?1:-1;
