@@ -363,6 +363,10 @@ function reset(){S={mode:'title',day:1,actions:3,res:{vida:82,o2:72,agua:58,comi
   {x:462,y:74,spawnDay:25,got:false,fun:'🎸 Palheta de guitarra anos 80',loot:['san',12,'Uma palheta! Não toca nada aqui… mas na minha cabeça toca um solo inteiro.']},
   {x:844,y:689,spawnDay:27,got:false,loot:['o2',12,'Peça de oxigênio! Respira, Jack. Respira.']}]};}
 reset();
+/* Jack só batiza o vizinho da cápsula de "Hurley" no dia 14 (fala de abertura do dia).
+   Antes disso, nenhuma fala, diário, objetivo ou texto de interface usa o nome:
+   pra ele é só "alguém lá dentro" — mistério até se comunicarem (dias 11–14). */
+function knowsHurleyName(){return S.day>=14;}
 const STATIONS=[
  {id:'janela',x:205,label:'Janela'},
  {id:'radio',x:368,label:'Rádio'},
@@ -558,7 +562,7 @@ function renderInventory(){const n=Object.keys(S.inv).length,canGo=S.mode==='pla
  $('invGrid').querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>{const id=b.dataset.inv;closeInventory();
   if((id==='agua'||id==='comida')&&!(S.day===1&&!S.inv[id]))consumePop(id);else goToStation(id);});
  const chips=[...S.funnyItems.map(f=>f+' (inútil, mas amado)'),'🩹 Remédios guardados: '+S.stock.remedio,'⚽ Cartinhas de futebol','🚗 Monza 86 (miniatura)','🤠 Chapéu guardado',
-  ...(S.metHurley?['💚 Amizade com Hurley: '+Math.round(S.friend)+'%']:[]),
+  ...(S.metHurley?[(knowsHurleyName()?'💚 Amizade com Hurley: ':'💚 Confiança do vizinho da cápsula: ')+Math.round(S.friend)+'%']:[]),
   S.prepared?'🪢 Corda e mochila preparadas':'🪢 Corda e mochila: ainda não preparadas'];
  $('invPersonal').innerHTML=chips.map(c=>'<span>'+c+'</span>').join('');
  $('invFoot').textContent=canGo?'Toque na água ou na comida pra beber/comer (consome do estoque e sobe a barrinha de Sede/Fome). Nos outros itens, o Jack anda até lá.'
@@ -709,7 +713,7 @@ function choiceFor(day){switch(day){
    line:'Desenho bonito demais pra ser verdade. Melhor não criar esperança.'}]};
  case 13:return{title:'🍞 Ele aponta pra barriga. Seu estoque é curto. Dividir?',opts:[
   {label:'🍞 Passar 1 ração pela escotilha',hint:'consome 1 ração do estoque · ele não esquece',stock:{comida:-1},
-   disabled:S.stock.comida<=0,friend:17,task:true,line:'Come devagar, Hurley. É ração, não banquete — mas é sua.'},
+   disabled:S.stock.comida<=0,friend:17,task:true,line:'Come devagar, vizinho. É ração, não banquete — mas é sua.'},
   {label:'💧 Passar 1 garrafa de água',hint:'consome 1 garrafa do estoque',stock:{agua:-1},
    disabled:S.stock.agua<=0,friend:13,task:true,line:'Água primeiro. Fome a gente negocia depois.'},
   {label:'🔒 Guardar tudo pra você',hint:'sobrevivência em primeiro lugar…?',friend:-14,task:true,fx:{san:-6},
@@ -841,8 +845,9 @@ function finishCollect(){const c=S.collect.crate;S.collect=null;S.busy=false;c.g
  say(c.loot[2],'happy');renderHUD();}
 function lockedClick(){if(S.time-S.lockedSayT<4)return;S.lockedSayT=S.time;beep(240);
  if(S.hurleyFree){say('A cápsula vazia do Hurley. Ele nem olha pra trás — e eu entendo.','calm');return;}
- if(S.metHurley){say('É a cápsula do Hurley. Ele tá lá dentro, esperando. Aguenta, parceiro.','sad');return;}
- say(S.knockHeard?'Trancada… e aquele toc, toc veio daí. Não. Imaginação. Tem que ser.'
+ if(S.metHurley){say(knowsHurleyName()?'É a cápsula do Hurley. Ele tá lá dentro, esperando. Aguenta, parceiro.'
+   :'Aquela cápsula… tem alguém lá dentro, preso. Quem é você, vizinho? Aguenta aí — tô trabalhando nisso.','sad');return;}
+ say(S.knockHeard?'Aquela cápsula… juro que ouvi alguma coisa lá dentro. Tem alguém aí? …Não. Imaginação. Tem que ser.'
   :'Trancada. Não consigo abrir daqui… O que será que tem lá dentro?','scared');}
 function interact(id){const st=STATIONS.find(s=>s.id===id);S.busy=true;S.interactId=id;S.interactT=0;
  setTimeout(()=>{S.busy=false;S.interactId=null;doInteract(id,st.x);renderHUD();},850);}
@@ -892,7 +897,8 @@ function doInteract(id,x){
   else{say('Chiado, chiado… e mais chiado. Programa favorito.','calm');applyFx({bat:-5,san:-2},x);}return;}
  if(id==='janela'){if(!spendAction(id))return;
   if(S.day===4&&!S.used.bike){S.used.bike=true;S.bikeT=3.2;say('…Uma bicicletinha? Na frente da Lua? Piscou, perdeu. Tô vendo coisa.','scared');applyFx({san:6},x);}
-  else if(S.metHurley&&!S.hurleyFree){say('Ele tá lá, olhando de volta. Aguenta, Hurley. Tô trabalhando nisso.','sad');applyFx({san:4},x);}
+  else if(S.metHurley&&!S.hurleyFree){say(knowsHurleyName()?'Ele tá lá, olhando de volta. Aguenta, Hurley. Tô trabalhando nisso.'
+   :'Ele tá lá, olhando de volta. Aguenta aí, vizinho. Tô trabalhando nisso. Quem é você, afinal?','sad');applyFx({san:4},x);}
   else if(S.hurleyFree){say('Eu, o Hurley e a Lua. Família esquisita, mas família.','happy');applyFx({san:7},x);}
   else{say('A Lua continua lá, fazendo pose. Um dia eu volto pra casa.','calm');applyFx({san:7},x);}return;}
  if(id==='agua'){if(S.stock.agua<=0){say('Sem água guardada no tanque. Preciso achar mais — caixas lá fora, talvez.','sad');return;}
@@ -1017,7 +1023,7 @@ function finale(){hidePop();
  setTimeout(()=>endGame(kind),5200);}
 function endGame(kind){S.mode='end';hidePop();$('endOv').hidden=false;$('sleepBtn').disabled=true;
  const sum='\n\n📋 Resumo da jornada — dias sobrevividos: '+S.day+' de 30'
-  +' · Amizade com Hurley: '+(S.metHurley?Math.round(S.friend)+'%':'nunca se conheceram')
+  +' · '+(S.metHurley?(knowsHurleyName()?'Amizade com Hurley: ':'Confiança do vizinho da cápsula: ')+Math.round(S.friend)+'%':'nunca se conheceram')
   +' · Escolhas feitas: '+S.choicesMade
   +' · Tesouros inúteis guardados: '+S.funnyItems.length
   +' · Estoque final: '+S.stock.agua+' garrafas, '+S.stock.comida+' rações, '+S.stock.remedio+' remédio(s).';
@@ -1031,7 +1037,7 @@ function endGame(kind){S.mode='end';hidePop();$('endOv').hidden=false;$('sleepBt
  const t=T[kind]||T.death;
  $('endTitle').innerHTML=t[0];
  $('endText').textContent=t[1]+sum;
- narr('Fim da jornada no dia '+S.day+'. Amizade com Hurley: '+(S.metHurley?Math.round(S.friend)+'%':'—')+'.');}
+ narr('Fim da jornada no dia '+S.day+'. '+(S.metHurley?(knowsHurleyName()?'Amizade com Hurley: ':'Confiança do vizinho da cápsula: ')+Math.round(S.friend)+'%':'—')+'.');}
 /* ---------- save, menu, pause e opções (fluxo) ---------- */
 function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
  if(d&&d.v===1&&d.day>=1&&d.day<=30&&d.res&&d.stock)return d;}catch(e){}return null;}
