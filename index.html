@@ -1,0 +1,2260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Astronauta Perdido — Protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#04060f;--panel:#0b1122;--panel2:#111a30;--line:#26345a;--txt:#eef2ff;--mut:#9fb0d8;--acc:#ffb347;--acc2:#57d7ff;--bad:#ff6b6b;--good:#6fe3a5}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#16234a 0%,var(--bg) 60%);color:var(--txt);font-family:Saira,system-ui,sans-serif;min-height:100dvh;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.wrap{max-width:1280px;margin:0 auto;padding:10px 12px 16px}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-bottom:8px;justify-content:space-between}
+.soundbox{background:rgba(11,17,34,.52);border:1px solid rgba(38,52,90,.55);backdrop-filter:blur(4px);border-radius:12px;padding:7px 12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.soundbox label{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mut);font-weight:600;cursor:pointer}
+.soundbox input[type=range]{width:86px;accent-color:var(--acc);cursor:pointer;height:22px}
+.soundbox .btn{padding:7px 13px;min-height:38px;font-size:14px}
+@media(hover:hover){.soundbox input[type=range]{width:52px;transition:width .25s ease}.soundbox label:hover input[type=range],.soundbox input[type=range]:focus{width:110px}}
+.daybox{background:rgba(11,17,34,.52);border:1px solid rgba(38,52,90,.55);backdrop-filter:blur(4px);border-radius:12px;padding:6px 14px;display:flex;flex-direction:column;justify-content:center;min-width:118px}
+.daybox b{font-family:"Saira Condensed",sans-serif;font-size:26px;line-height:1;letter-spacing:.04em}
+.daybox span{color:var(--mut);font-size:12px}
+.pips{display:flex;gap:5px;margin-top:4px}
+.pip{width:22px;height:8px;border-radius:4px;background:#2a3a63}
+.pip.on{background:var(--acc);box-shadow:0 0 8px #ffb34788}
+.stage[data-mode="title"] #subtitle,.stage[data-mode="end"] #subtitle{opacity:0}
+#subtitle{transition:opacity .35s ease}
+.res{flex:1;min-width:300px;display:flex;gap:4px;background:rgba(11,17,34,.52);border:1px solid rgba(38,52,90,.55);border-radius:12px;padding:6px 8px;backdrop-filter:blur(4px)}
+.r{flex:1;display:flex;flex-direction:column;gap:3px;padding:2px 5px;font-size:10.5px;color:#c6d4f5;font-weight:600;line-height:1.2;border-radius:8px}
+.r .rtop{display:flex;align-items:center;gap:4px}
+.r .ricon{font-size:13px;flex:none}
+.r .rname{font-weight:500;opacity:.92;white-space:nowrap;overflow:hidden}
+.r b{margin-left:auto;color:var(--txt);font-size:11px}
+.bar{width:100%;height:5px;background:#ffffff26;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;transition:width .6s ease}
+.bar i.low{background:var(--bad)!important}
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#02030a;box-shadow:0 18px 50px #000a}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:118px;background:linear-gradient(180deg,transparent,#000000a6);pointer-events:none;z-index:4}
+#subtitle{position:absolute;z-index:6;bottom:14px;left:50%;transform:translateX(-50%);width:min(780px,92%);text-align:center;font-size:clamp(16px,2.15vw,21px);font-weight:600;line-height:1.38;color:#fff;pointer-events:none;text-shadow:0 2px 3px #000,0 0 16px #000,1px 0 2px #000,-1px 0 2px #000}
+#subtitle .speaker{color:var(--acc);font-weight:700}
+#subtitle .speaker.narrName{color:var(--acc2)}
+#subtitle .narr{color:#e8efff;font-style:italic;font-weight:500}
+canvas{display:block;width:100%;aspect-ratio:16/9;cursor:pointer;touch-action:manipulation}
+.overlay{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(180deg,#02030a55,#02030acc 78%)}
+.overlay[hidden]{display:none}
+.overlay h1{font-family:"Saira Condensed",sans-serif;font-size:clamp(38px,7vw,76px);margin:0;line-height:.95;letter-spacing:.03em;text-shadow:0 4px 30px #000}
+.overlay h1 em{color:var(--acc);font-style:normal}
+.overlay p{max-width:620px;color:#d7e0f7;font-size:clamp(14px,2vw,17px);line-height:1.55;margin:14px 0 20px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:600 15px Saira,sans-serif;border-radius:12px;padding:11px 20px;min-height:44px;cursor:pointer}
+.btn:hover{border-color:var(--acc2)}
+.btn.primary{background:linear-gradient(180deg,#ffc46b,#f59b2e);color:#231300;border-color:#ffd28a;font-size:17px;padding:13px 30px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.skip{position:absolute;z-index:8;right:14px;bottom:14px;background:#0b1122cc}
+.bottom{display:flex;gap:10px;margin-top:8px;align-items:stretch;flex-wrap:wrap}
+.subbox{flex:1;min-width:260px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center}
+#objective{color:var(--acc);font-weight:600;font-size:15px;line-height:1.4}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.invBtn{border-color:var(--acc);background:linear-gradient(180deg,#2a2113,#1d1708);font-size:16px;padding:12px 22px;box-shadow:0 0 0 1px #ffb34755,0 6px 18px #0008}
+.invBtn:hover{border-color:#ffd28a}
+.invBtn span{background:var(--acc);color:#231300;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:700;margin-left:4px}
+.invBackdrop{position:fixed;inset:0;z-index:50;background:#02030ad9;display:flex;align-items:center;justify-content:center;padding:16px;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px),16px)}
+.invBackdrop[hidden]{display:none}
+.invCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:780px;max-height:calc(100dvh - 32px);overflow:auto;padding:18px;box-shadow:0 24px 60px #000c}
+.invHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.invHead h2{font-family:"Saira Condensed",sans-serif;font-size:32px;margin:0;line-height:1;letter-spacing:.03em}
+.invHead p{color:var(--mut);margin:6px 0 0;font-size:14px;line-height:1.45}
+.invClose{flex:none;width:44px;height:44px;border-radius:12px;font-size:19px;padding:0}
+.invGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:16px}
+.invItem{appearance:none;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;color:var(--txt);font:inherit;padding:14px;cursor:pointer;min-height:104px;display:flex;flex-direction:column;gap:5px}
+.invItem:hover:not(:disabled){border-color:var(--acc)}
+.invItem:disabled{opacity:.55;cursor:not-allowed}
+.invItem b{font-size:17px}
+.invItem small{color:var(--mut);font-size:13px;line-height:1.4;flex:1}
+.invStatus{align-self:flex-start;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.invStatus.todo{background:#ffb34722;color:var(--acc);border:1px solid #ffb34788}
+.invStatus.done{background:#6fe3a522;color:var(--good);border:1px solid #6fe3a588}
+.invPersonal{margin-top:16px}
+.invPersonal h3{margin:0 0 8px;font-size:14px;color:var(--mut);letter-spacing:.03em}
+.invChips{display:flex;flex-wrap:wrap;gap:7px}
+.invChips span{background:#16233f;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px}
+.invFoot{color:var(--mut);font-size:13px;margin:14px 0 0;line-height:1.5}
+.hint{color:var(--mut);font-size:13px;margin-top:8px;text-align:center}
+@media(max-width:760px){.daybox{min-width:100px}.overlay p{display:none}.overlay h1{font-size:40px}
+.res{order:3;flex-basis:100%;min-width:0;padding:5px 6px}.r{padding:2px 3px}.r .rname{display:none}.r .ricon{font-size:12px}.r b{font-size:10px}
+.soundbox{gap:8px;padding:6px 9px;flex-wrap:nowrap}.soundbox input[type=range]{width:44px}.soundbox label{font-size:12px;gap:4px}.soundbox .btn{padding:6px 9px;font-size:13px}
+#subtitle{width:94%;bottom:8px;font-size:15px;line-height:1.32}}
+#actPop{position:absolute;z-index:9;bottom:64px;transform:translateX(-50%);width:min(340px,92%);max-height:calc(100% - 16px);overflow-y:auto;background:rgba(11,17,34,.94);border:1px solid var(--acc);border-radius:16px;padding:12px;box-shadow:0 18px 44px #000c;display:flex;flex-direction:column;gap:8px}
+#actPop[hidden]{display:none}
+.popTitle{font-weight:700;font-size:15px;line-height:1.35;color:#ffe2b8}
+.popBtn{text-align:left;display:flex;flex-direction:column;gap:2px;padding:11px 14px}
+.popBtn small{color:var(--mut);font-weight:500;font-size:12.5px}
+.popBtn:not(:disabled){border-color:#ffb34788;background:linear-gradient(180deg,#2a2113,#1d1708)}
+.popCancel{padding:8px 14px;min-height:38px;color:var(--mut)}
+#endText{white-space:pre-line}
+.medBtn{margin-top:10px;border-color:var(--acc)}
+@media(max-width:760px){#actPop{bottom:8px;width:min(320px,94%);padding:9px}.popTitle{font-size:13.5px}.popBtn{padding:9px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <div class="daybox"><b id="dayLabel">DIA 1</b><span id="daySub">de 30 · sobreviva e volte pra casa</span><div class="pips" id="pips"></div></div>
+    <div class="res" id="res" aria-label="Necessidades do Jack: vida, oxigênio, sede, fome, bateria e sanidade"></div>
+    <div class="soundbox" aria-label="Controles de som">
+      <label>🔊 Som <input type="range" id="volSfx" min="0" max="100" value="80" aria-label="Volume do som e das vozes"></label>
+      <label>🎵 Música <input type="range" id="volMusic" min="0" max="100" value="70" aria-label="Volume da música"></label>
+      <button class="btn" id="soundBtn" aria-label="Ligar ou desligar todo o som">🔊 Som</button>
+    </div>
+  </div>
+  <div class="stage" data-mode="title">
+    <canvas id="cv" width="1280" height="720" aria-label="Nave vista de lado. Clique num lugar ou objeto para o astronauta andar até lá e interagir."></canvas>
+    <div id="subtitle" aria-live="polite"><span class="speaker narrName">Narrador:</span> <span class="narr">Som ligado recomendado — a trilha muda conforme os dias passam.</span></div>
+    <div class="overlay" id="titleOv">
+      <h1>ASTRONAUTA<br><em>PERDIDO</em></h1>
+      <p>Jack, astronauta da BASA — que já foi cowboy e militar, em outra vida — sozinho nos módulos que sobraram da nave. Clique nos lugares da nave pra ele andar até lá, ou aperte 🎒 Inventário aqui embaixo. As barrinhas de cima são o corpo do Jack (Vida, Sede, Fome…); o que está guardado na nave é o estoque — clique no tanque pra beber e nas rações pra comer, quando você decidir. São 30 dias, poucas ações por dia — nunca dá pra fazer tudo. Jack fala uma língua que não existe; você entende pela legenda.</p>
+      <button class="btn primary" id="startBtn">▶ Começar — Dia 1</button>
+    </div>
+    <div class="overlay" id="endOv" hidden>
+      <h1 id="endTitle">CONTINUA…</h1>
+      <p id="endText"></p>
+      <button class="btn primary" id="againBtn">Jogar de novo</button>
+    </div>
+    <button class="btn skip" id="skipBtn" hidden>Pular cutscene ⏭</button>
+    <div id="actPop" hidden role="dialog" aria-label="Opções de ação"></div>
+  </div>
+  <div class="bottom">
+    <div class="subbox"><div id="objective">Objetivo: aperte Começar.</div></div>
+    <div class="controls">
+      <button class="btn invBtn" id="invBtn" aria-haspopup="dialog" aria-expanded="false">🎒 Inventário <span id="invCount">0/5</span></button>
+      <button class="btn primary" id="sleepBtn" disabled>🌙 Dormir</button>
+      <button class="btn" id="restartBtn">↺ Reiniciar</button>
+    </div>
+  </div>
+  <p class="hint">clique no tanque de água pra beber e nas rações pra comer (estoque guardado ≠ barrinha de Sede/Fome) · 🎒 Inventário mostra o estoque · a seta marca o objetivo da história · o resto você descobre clicando por curiosidade</p>
+</div>
+<div class="invBackdrop" id="invPanel" hidden>
+  <div class="invCard" role="dialog" aria-modal="true" aria-labelledby="invTitle">
+    <div class="invHead">
+      <div><h2 id="invTitle">🎒 Inventário</h2><p id="invSub"></p></div>
+      <button class="btn invClose" id="invClose" aria-label="Fechar o inventário">✕</button>
+    </div>
+    <div class="invGrid" id="invGrid"></div>
+    <div class="invPersonal"><h3>Na prateleira dele</h3><div class="invChips" id="invPersonal"></div></div>
+    <p class="invFoot" id="invFoot"></p>
+  </div>
+</div>
+<script>
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=1280,H=720,FLOOR=586;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+/* ---------- estado ---------- */
+/* barrinhas de cima = NECESSIDADES do corpo do Jack (Sede/Fome em %). O ESTOQUE guardado na nave fica em S.stock, separado. */
+const RESDEF=[['vida','Vida','#ff6b8a','❤️'],['o2','Oxigênio','#57d7ff','💨'],['agua','Sede','#4da3ff','💧'],['comida','Fome','#ffb347','🍞'],['bat','Bateria','#ffe066','🔋'],['san','Sanidade','#c39bff','😈']];
+let S;
+function reset(){S={mode:'title',day:1,actions:3,res:{vida:82,o2:72,agua:58,comida:64,bat:55,san:70},stock:{agua:7,comida:7,remedio:1},friend:20,metHurley:false,hurleyFree:false,taskDone:false,flags:{},choicesMade:0,scene:null,popKind:null,choicePending:false,
+ x:640,tx:640,dir:-1,walking:false,walkPh:0,pending:null,busy:false,lock:true,
+ inv:{},learned:false,leakFixed:false,filterFixed:false,radioHeard:false,eggDone:false,eggT:0,bikeT:0,
+ used:{},prepared:false,hurleyFetch:null,cutT:0,sleepT:0,sleepFrom:0,dream:'',floaters:[],steam:[],time:0,muted:false,volSfx:.8,volMusic:.7,hover:null,interactT:0,interactId:null,collect:null,lockedSayT:0,knockIn:999,knocksToday:0,knockHeard:0,knockFxT:0,funnyItems:[],funnyToday:'',
+ /* caixas de suprimento: SÓ no vazio do espaço, fora do casco.
+    Casco: x 44–1236, y 138–654. Caixa 44×36, balanço ±4 e giro ±0,12 rad
+    => ocupa ±24 em x e ±25 em y a partir do centro. Posições nas faixas
+    acima (y≈70) e abaixo (y=689) do casco, longe das cápsulas trancadas
+    (168,80 / 1178,82 / 150,684), da cúpula (x 512–768) e dos painéis
+    solares (x 868–1036 em cima, x 926–1094 embaixo): nenhuma nasce nem
+    deriva pra dentro da nave. */
+ crates:[
+  {x:348,y:74,spawnDay:1,got:false,loot:['stockAgua',2,'Água guardada! Duas garrafas a mais no tanque.']},
+  {x:818,y:70,spawnDay:1,got:false,loot:['stockComida',2,'Rações! Comida guardada pra depois. Que luxo.']},
+  {x:292,y:689,spawnDay:2,got:false,loot:['bat',10,'Bateria! O rádio agradece.']},
+  {x:1186,y:689,spawnDay:3,got:false,loot:['remedio',1,'Remédio! Isso aqui vale ouro. Guarda na prateleira.']},
+  {x:476,y:689,spawnDay:4,got:false,loot:['o2',9,'Peça de filtro! O ar vai melhorar.']},
+  {x:660,y:689,spawnDay:5,got:false,loot:['stockAgua',2,'Mais água guardada. A gente aguenta mais um pouco.']},
+  {x:462,y:74,spawnDay:3,got:false,fun:'⚽ Cartinha rara de futebol',loot:['san',12,'Uma cartinha de futebol raríssima! Não serve pra respirar, mas o coração agradece.']},
+  {x:844,y:689,spawnDay:6,got:false,fun:'🧑‍🚀 Bonequinho astronauta',loot:['san',10,'Um bonequinho astronauta! Inútil pra sobrevivência. Essencial pra moral da tropa — eu.']},
+  {x:348,y:74,spawnDay:8,got:false,loot:['stockComida',2,'Rações à deriva. Obrigado, nave mãe.']},
+  {x:818,y:70,spawnDay:11,got:false,loot:['stockAgua',2,'Água! Bem na hora.']},
+  {x:292,y:689,spawnDay:14,got:false,loot:['bat',12,'Célula de bateria novinha.']},
+  {x:476,y:689,spawnDay:17,got:false,loot:['stockAgua',3,'Três garrafas! Hoje é dia de sorte.']},
+  {x:660,y:689,spawnDay:20,got:false,loot:['stockComida',3,'Rações! O Hurley vai adorar — do jeito dele.']},
+  {x:1186,y:689,spawnDay:23,got:false,loot:['remedio',1,'Outro remédio. Guarda bem.']},
+  {x:462,y:74,spawnDay:25,got:false,fun:'🎸 Palheta de guitarra anos 80',loot:['san',12,'Uma palheta! Não toca nada aqui… mas na minha cabeça toca um solo inteiro.']},
+  {x:844,y:689,spawnDay:27,got:false,loot:['o2',12,'Peça de oxigênio! Respira, Jack. Respira.']}]};}
+reset();
+const STATIONS=[
+ {id:'janela',x:205,label:'Janela'},
+ {id:'radio',x:368,label:'Rádio'},
+ {id:'livros',x:505,label:'Livros e manuais'},
+ {id:'cama',x:605,label:'Cama'},
+ {id:'o2',x:725,label:'Oxigênio'},
+ {id:'agua',x:835,label:'Água'},
+ {id:'comida',x:940,label:'Comida'},
+ {id:'bat',x:1045,label:'Bateria'},
+ {id:'prateleira',x:1150,label:'Prateleira'}];
+/* ---------- áudio ---------- */
+let AC=null,master=null,sfxGain=null,musicGain=null,musicBus=null,musicTimer=null;
+function applyVolumes(){if(!AC)return;const t=AC.currentTime;
+ sfxGain.gain.setTargetAtTime(S.muted?0:S.volSfx,t,.03);
+ musicGain.gain.setTargetAtTime(S.muted?0:S.volMusic,t,.03);}
+function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume();applyVolumes();return;}
+ AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.95;master.connect(AC.destination);
+ sfxGain=AC.createGain();sfxGain.connect(master);musicGain=AC.createGain();musicGain.connect(master);
+ musicBus=AC.createGain();musicBus.gain.value=.02;musicBus.connect(musicGain);applyVolumes();
+ startAmbience();startMusic();}
+function tone(f,t0,dur,type,vol,slideTo,dest){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);
+ if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+ o.connect(g);g.connect(dest||sfxGain);o.start(t0);o.stop(t0+dur+.05);}
+function noiseBuf(){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;}
+let NB=null;
+function noise(dur,vol,fType,fFreq,t0){if(!AC)return;NB=NB||noiseBuf();const s=AC.createBufferSource();s.buffer=NB;s.loop=true;
+ const f=AC.createBiquadFilter();f.type=fType;f.frequency.value=fFreq;const g=AC.createGain();const st=t0||AC.currentTime;
+ g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(vol,st+.08);g.gain.linearRampToValueAtTime(.0001,st+dur);
+ s.connect(f);f.connect(g);g.connect(sfxGain);s.start(st);s.stop(st+dur+.1);}
+function gibberish(emotion,speaker){if(!AC||S.muted)return;const base=(speaker==='Hurley'?1.65:1)*{calm:150,happy:190,sad:120,scared:210,angry:110}[emotion||'calm'];
+ const n=4+Math.floor(Math.random()*5);let t=AC.currentTime+.02;
+ for(let i=0;i<n;i++){const f=base*rnd(.85,1.35)*(emotion==='sad'?1-i*.05:1);const d=rnd(.09,.17);
+  const o=AC.createOscillator(),g=AC.createGain(),bp=AC.createBiquadFilter();
+  o.type='sawtooth';o.frequency.setValueAtTime(f*1.15,t);o.frequency.exponentialRampToValueAtTime(f*.9,t+d);
+  bp.type='bandpass';bp.frequency.value=rnd(600,1400);bp.Q.value=2.2;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.03);g.gain.linearRampToValueAtTime(.0001,t+d);
+  o.connect(bp);bp.connect(g);g.connect(sfxGain);o.start(t);o.stop(t+d+.03);t+=d+rnd(.02,.07);}}
+function beep(f){if(!AC)return;tone(f||880,AC.currentTime,.09,'square',.05);}
+function breathing(cycles){if(!AC)return;let t=AC.currentTime+.1;
+ for(let i=0;i<cycles;i++){noise(1.1,.22,'lowpass',520,t);noise(1.3,.17,'lowpass',420,t+1.25);t+=2.7;}}
+function knockSfx(){if(!AC)return;const t0=AC.currentTime+.05;
+ [0,.42,.84].forEach(off=>{tone(96,t0+off,.16,'sine',.14,52);noise(.09,.05,'lowpass',420,t0+off);});}
+/* ---------- trilha: lenta, grave e agoniante desde o Dia 1 ----------
+   Jack perdeu a tripulação e está sozinho: nada de acorde maior nem
+   melodia saltitante. Notas espaçadas com silêncios longos, drone grave,
+   pulso lento de coração, zumbido e rangidos da nave. Escurece por fase:
+   dias 1–2 melancolia e choque; 3–4 mais vazia e inquietante;
+   5–6 dark, com dissonâncias leves e o pulso mais presente. */
+const MOODS=[
+ {notes:[110,130.81,146.83,164.81,196,220], /* lá menor, registro grave */
+  chords:[[110,130.81,164.81],[82.41,98,123.47],[87.31,110,130.81],[110,130.81,164.81]],
+  gap:[2.8,5.4],rest:.18,padGap:[13,20],padVol:.042,pulse:3.4,pulseVol:.028,
+  creak:[20,38],creakVol:.016,diss:0,droneVol:.05,dissDrone:0},
+ {notes:[98,110,130.81,146.83,174.61,196], /* ré menor, mais vazia */
+  chords:[[73.42,87.31,110],[98,116.54,146.83],[110,130.81,155.56],[73.42,87.31,110]],
+  gap:[4.6,8.2],rest:.38,padGap:[18,28],padVol:.034,pulse:2.9,pulseVol:.045,
+  creak:[14,28],creakVol:.022,diss:.12,droneVol:.056,dissDrone:.006},
+ {notes:[92.5,110,123.47,138.59,164.81,185], /* fá# menor, dark */
+  chords:[[92.5,110,138.59],[77.78,92.5,110],[69.3,82.41,103.83],[92.5,110,138.59]],
+  gap:[3.8,7],rest:.3,padGap:[15,24],padVol:.05,pulse:2.2,pulseVol:.075,
+  creak:[10,22],creakVol:.03,diss:.3,droneVol:.07,dissDrone:.016},
+ {notes:[110,130.81,164.81,196,220,261.63], /* amizade alta: lá menor com um fio de luz */
+  chords:[[110,164.81,220],[87.31,130.81,174.61],[98,146.83,196],[110,164.81,261.63]],
+  gap:[3.2,6],rest:.16,padGap:[13,20],padVol:.046,pulse:3.1,pulseVol:.03,
+  creak:[18,34],creakVol:.014,diss:.04,droneVol:.05,dissDrone:.002}];
+function mood(){if(S.hurleyFree&&S.friend>=60)return MOODS[3];const d=S.day;return MOODS[d<=2?0:d<=4?1:2];}
+let droneParts=[],droneGain=null,dissGain=null,droneDay=0;
+function startAmbience(){ /* drone grave + zumbido elétrico, contínuos */
+ droneGain=AC.createGain();droneGain.gain.value=0;
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;
+ droneGain.connect(lp);lp.connect(musicBus);
+ [[1,'sine',1],[2,'sine',.42],[1.5,'triangle',.3],[1.189,'sine',.16]].forEach(p=>{
+  const o=AC.createOscillator(),g=AC.createGain();o.type=p[1];g.gain.value=p[2];
+  o.connect(g);g.connect(droneGain);o.start();droneParts.push({o,ratio:p[0]});});
+ const diss=AC.createOscillator();diss.type='sine';dissGain=AC.createGain();dissGain.gain.value=0;
+ diss.connect(dissGain);dissGain.connect(musicBus);diss.start();droneParts.push({o:diss,ratio:2.12});
+ const lfo=AC.createOscillator(),lfoG=AC.createGain();lfo.frequency.value=.05;lfoG.gain.value=.012;
+ lfo.connect(lfoG);lfoG.connect(droneGain.gain);lfo.start();
+ [[60,.009],[120,.004]].forEach(p=>{const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.value=p[0];g.gain.value=p[1];o.connect(g);g.connect(musicBus);o.start();});}
+function tuneDrone(){const d=S.day+(S.hurleyFree&&S.friend>=60?100:0);if(d===droneDay||!droneGain)return;droneDay=d;
+ const root=55*Math.pow(.985,Math.min(S.day,18)-1),t=AC.currentTime,m=mood(); /* o grave desce dia a dia, até um chão */
+ droneParts.forEach(p=>p.o.frequency.setTargetAtTime(root*p.ratio,t,1.2));
+ droneGain.gain.setTargetAtTime(m.droneVol,t,1.5);
+ dissGain.gain.setTargetAtTime(m.dissDrone,t,1.5);}
+function pianoNote(f,t,vol,dur){ /* piano sintético: ataque macio, cauda longa */
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=850;lp.connect(musicBus);
+ [[f,'sine',1],[f*2,'triangle',.32],[f*3.01,'sine',.07]].forEach(p=>{
+  const o=AC.createOscillator(),g=AC.createGain();o.type=p[1];o.frequency.value=p[0];
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*p[2],t+.018);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.1);});}
+function padChord(freqs,t,vol){ /* cordas sintéticas escuras, entrada e saída lentas */
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;lp.connect(musicBus);
+ const dur=rnd(8,11);
+ freqs.forEach(f=>[-5,5].forEach(cents=>{
+  const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';
+  o.frequency.value=f;o.detune.value=cents;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol/freqs.length,t+2.4);
+  g.gain.setValueAtTime(vol/freqs.length,t+dur-3.6);
+  g.gain.linearRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.1);}));}
+function heartbeat(t,vol){ /* pulso lento, tipo coração ao fundo */
+ [[0,vol],[.3,vol*.55]].forEach(p=>{
+  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime(58,t+p[0]);
+  o.frequency.exponentialRampToValueAtTime(36,t+p[0]+.22);
+  g.gain.setValueAtTime(0,t+p[0]);g.gain.linearRampToValueAtTime(p[1],t+p[0]+.03);
+  g.gain.exponentialRampToValueAtTime(.0001,t+p[0]+.3);
+  o.connect(g);g.connect(musicBus);o.start(t+p[0]);o.stop(t+p[0]+.4);});}
+function creak(t,vol){ /* rangido do casco: metal gemendo no vazio */
+ const dur=rnd(1.2,2.4),f0=rnd(85,150);
+ [1,2.76].forEach((r,i)=>{
+  const o=AC.createOscillator(),g=AC.createGain(),bp=AC.createBiquadFilter();
+  o.type='triangle';o.frequency.setValueAtTime(f0*r,t);
+  o.frequency.exponentialRampToValueAtTime(f0*r*rnd(.78,.9),t+dur);
+  bp.type='bandpass';bp.frequency.value=f0*r*2;bp.Q.value=6;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol/(i+1),t+dur*.35);
+  g.gain.linearRampToValueAtTime(.0001,t+dur);
+  o.connect(bp);bp.connect(g);g.connect(musicBus);o.start(t);o.stop(t+dur+.1);});}
+let mNoteIn=1.6,mPadIn=.4,mPulseIn=2.4,mCreakIn=9,mNoteIdx=3,mChordIdx=0;
+function startMusic(){if(musicTimer)return;let last=performance.now();
+ musicTimer=setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;
+  if(!AC||!musicBus)return;tuneDrone();
+  /* silêncio ao redor da respiração do dia 6; título quase mudo; sono abafado */
+  const target=S.eggT>0?.015:S.mode==='title'?.02:S.mode==='sleep'?.3:1;
+  musicBus.gain.setTargetAtTime(target,AC.currentTime,target<musicBus.gain.value?.35:1.4);
+  if(S.muted||S.mode==='title'||S.eggT>0)return; /* congela: sem rajada ao voltar */
+  const m=mood(),t=AC.currentTime+.05;
+  mNoteIn-=dt;mPadIn-=dt;mPulseIn-=dt;mCreakIn-=dt;
+  if(mPadIn<=0){padChord(m.chords[mChordIdx%m.chords.length],t,m.padVol);mChordIdx++;
+   mPadIn=rnd(m.padGap[0],m.padGap[1]);}
+  if(mNoteIn<=0){mNoteIn=rnd(m.gap[0],m.gap[1]);
+   if(Math.random()>=m.rest){ /* passeio descendente, sem saltos alegres */
+    mNoteIdx=clamp(mNoteIdx+[-2,-1,-1,0,1][Math.floor(Math.random()*5)],0,m.notes.length-1);
+    const f=m.notes[mNoteIdx];
+    pianoNote(f,t,rnd(.085,.125),rnd(4.5,7));
+    if(Math.random()<.22)pianoNote(f*.891,t+rnd(1.4,1.9),.06,rnd(4,6)); /* suspiro descendente */
+    if(Math.random()<m.diss) /* dissonância leve: segunda menor ou trítono fantasma */
+     pianoNote(f*(Math.random()<.5?1.059:1.414),t+rnd(.2,1.1),.032,rnd(3.5,5.5));}}
+  if(mPulseIn<=0){heartbeat(t,m.pulseVol);mPulseIn=m.pulse*rnd(.92,1.1);}
+  if(mCreakIn<=0){creak(t,m.creakVol*rnd(.7,1.2));mCreakIn=rnd(m.creak[0],m.creak[1]);}
+ },200);}
+/* ---------- legenda / objetivo / HUD ---------- */
+let subQueue=[],subBusy=false,subGen=0,subNow=null; /* quem está falando agora (pro Hurley gesticular) */
+function say(text,emotion,speaker){subQueue.push({text,emotion,speaker:speaker||'Jack'});pumpSub();}
+function narr(text,speaker){subQueue.push({text,narr:true,speaker:speaker||'Narrador'});pumpSub();}
+function narrPriority(text,speaker){subQueue=[{text,narr:true,speaker:speaker||'Narrador'}];subBusy=false;pumpSub();}
+function pumpSub(){if(subBusy||!subQueue.length)return;subBusy=true;const gen=++subGen,q=subQueue.shift();subNow=q;
+ const box=$('subtitle');box.textContent='';
+ const name=document.createElement('span');name.className='speaker'+(q.narr?' narrName':'');name.textContent=q.speaker+': ';
+ const line=document.createElement('span');if(q.narr)line.className='narr';
+ line.textContent=q.narr?q.text:'“'+q.text+'”';
+ box.append(name,line);
+ if(!q.narr)gibberish(q.emotion,q.speaker);
+ setTimeout(()=>{if(gen!==subGen)return;subBusy=false;subNow=null;pumpSub();},Math.max(2300,q.text.length*54));}
+function objective(t){$('objective').textContent='Objetivo: '+t;}
+function renderHUD(){$('dayLabel').textContent='DIA '+S.day;
+ $('pips').innerHTML=[0,1,2].map(i=>'<div class="pip'+(i<S.actions?' on':'')+'"></div>').join('');
+ $('res').innerHTML=RESDEF.map(([k,n,c,icon])=>{const v=Math.round(clamp(S.res[k],0,100));
+  return '<div class="r" title="'+n+': '+v+'"><span class="rtop"><span class="ricon" aria-hidden="true">'+icon+'</span><span class="rname">'+n+'</span><b>'+v+'</b></span><span class="bar"><i class="'+(v<=22?'low':'')+'" style="width:'+v+'%;background:'+c+'"></i></span></div>';}).join('');
+ $('sleepBtn').disabled=S.mode!=='play'||S.lock;
+ $('invCount').textContent=Object.keys(S.inv).length+'/5';}
+function floater(x,text,color){S.floaters.push({x,y:FLOOR-190,text,color:color||'#fff',t:0});}
+function applyFx(fx,x){for(const k in fx){S.res[k]=clamp(S.res[k]+fx[k],0,100);
+ const d=RESDEF.find(r=>r[0]===k);floater(x,(fx[k]>0?'+':'')+fx[k]+' '+(d?d[1]:k),fx[k]>0?'#6fe3a5':'#ff8f8f');}renderHUD();}
+/* ---------- fluxo dos dias ---------- */
+const INV=['o2','agua','comida','bat','prateleira'];
+const LOCKED=[{x:168,y:80,r:74},{x:1178,y:82,r:78},{x:150,y:684,r:64}];
+function visibleCrates(){return S.crates.filter(c=>!c.got&&S.day>=c.spawnDay);}
+const INVNAME={o2:'tanques de oxigênio',agua:'galões de água',comida:'rações',bat:'baterias',prateleira:'kit médico e tralhas'};
+const INVTITLE={o2:'💨 Oxigênio',agua:'💧 Água',comida:'🍞 Comida',bat:'🔋 Bateria',prateleira:'🧰 Prateleira'};
+function invDetail(id){const v=k=>Math.round(clamp(S.res[k],0,100));
+ return {o2:'Tanques do módulo de máquinas. Nível atual: '+v('o2')+' / 100.',
+  agua:'ESTOQUE guardado: '+S.stock.agua+' garrafa(s) no tanque. Sede do Jack: '+v('agua')+'% — toque pra beber.',
+  comida:'ESTOQUE guardado: '+S.stock.comida+' ração(ões). Fome do Jack (saciedade): '+v('comida')+'% — toque pra comer.',
+  bat:'Banco de baterias da nave. Carga atual: '+v('bat')+' / 100.',
+  prateleira:'Kit médico (remédios guardados: '+S.stock.remedio+'), cartinhas de futebol, Monza 86 em miniatura e o chapéu guardado.'}[id];}
+function goToStation(id){if(S.mode!=='play'||S.lock||S.busy)return false;
+ const st=STATIONS.find(s=>s.id===id);if(!st)return false;
+ S.tx=st.x;S.pending=st.id;beep(660);return true;}
+function renderInventory(){const n=Object.keys(S.inv).length,canGo=S.mode==='play'&&!S.lock&&!S.busy;
+ $('invSub').textContent=S.day===1
+  ?'Dia 1 — confira os 5 itens da nave: '+n+' de 5 conferidos.'
+  :'Dia '+S.day+' — estoque guardado: 💧 '+S.stock.agua+' garrafas · 🍞 '+S.stock.comida+' rações · 🩹 '+S.stock.remedio+' remédio(s). As barrinhas de cima são o corpo do Jack.';
+ $('invGrid').innerHTML=INV.map(id=>{const done=!!S.inv[id];
+  return '<button class="invItem" data-inv="'+id+'"'+(canGo?'':' disabled')+'><b>'+INVTITLE[id]+'</b><small>'+invDetail(id)+'</small>'
+   +'<span class="invStatus '+(done?'done':'todo')+'">'+(done?'✓ conferido':'○ falta conferir')+'</span></button>';}).join('');
+ $('invGrid').querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>{const id=b.dataset.inv;closeInventory();
+  if((id==='agua'||id==='comida')&&!(S.day===1&&!S.inv[id]))consumePop(id);else goToStation(id);});
+ const chips=[...S.funnyItems.map(f=>f+' (inútil, mas amado)'),'🩹 Remédios guardados: '+S.stock.remedio,'⚽ Cartinhas de futebol','🚗 Monza 86 (miniatura)','🤠 Chapéu guardado',
+  ...(S.metHurley?['💚 Amizade com Hurley: '+Math.round(S.friend)+'%']:[]),
+  S.prepared?'🪢 Corda e mochila preparadas':'🪢 Corda e mochila: ainda não preparadas'];
+ $('invPersonal').innerHTML=chips.map(c=>'<span>'+c+'</span>').join('');
+ $('invFoot').textContent=canGo?'Toque na água ou na comida pra beber/comer (consome do estoque e sobe a barrinha de Sede/Fome). Nos outros itens, o Jack anda até lá.'
+  :S.mode==='play'?'Espere o Jack terminar o que está fazendo pra ir até um item.'
+  :'Aperte Começar pra jogar — aí é só tocar num item e o Jack anda até ele.';
+ if(S.stock.remedio>0&&S.mode==='play'){const mb=document.createElement('button');
+  mb.className='btn medBtn';mb.textContent='🩹 Usar remédio (recupera Vida) — guardados: '+S.stock.remedio;
+  mb.disabled=S.res.vida>=95;if(S.res.vida>=95)mb.textContent+=' · Vida cheia';
+  mb.onclick=()=>{useMedicine();renderInventory();};$('invFoot').appendChild(document.createElement('br'));$('invFoot').appendChild(mb);}}
+let popFns=[];
+function hidePop(){const p=$('actPop');if(p)p.hidden=true;popFns=[];S.popKind=null;}
+function showPop(title,opts,xPct){const p=$('actPop');p.hidden=false;
+ p.style.left=clamp(xPct||50,20,80)+'%';
+ p.innerHTML='<div class="popTitle">'+title+'</div>'+opts.map((o,i)=>'<button class="btn popBtn" data-pop="'+i+'"'+(o.disabled?' disabled':'')+'>'+o.label+(o.hint?'<small>'+o.hint+'</small>':'')+'</button>').join('')
+  +'<button class="btn popCancel" data-pop="-1">Cancelar</button>';
+ popFns=opts.map(o=>o.fn);
+ p.querySelectorAll('[data-pop]').forEach(b=>b.onclick=()=>{const fn=popFns[+b.dataset.pop];hidePop();if(fn)fn();});}
+function consumePop(kind){if(S.mode!=='play'||S.lock||S.busy)return;
+ if(S.day===1&&Object.keys(S.inv).length<5){say('Primeiro termina o inventário. Depois eu bebo e como em paz.','calm');return;}
+ const isW=kind==='agua',stock=S.stock[kind],need=Math.round(S.res[kind]);
+ const st=STATIONS.find(s=>s.id===kind);S.popKind=kind;
+ showPop(isW?'💧 Água guardada no tanque: '+stock+' garrafa(s)<br>Sede do Jack: '+need+'%'
+            :'🍞 Rações guardadas: '+stock+'<br>Fome do Jack (saciedade): '+need+'%',
+  [{label:isW?'💧 Beber água':'🍞 Comer ração',
+    hint:stock<=0?(isW?'Sem água guardada — ache caixas lá fora':'Sem ração guardada — ache caixas lá fora')
+        :need>=95?(isW?'Sede já está cheia — não desperdiça a garrafa':'Barriga cheia — não desperdiça a ração')
+        :(isW?'consome 1 garrafa do estoque · Sede +38 · não gasta ação':'consome 1 ração do estoque · Fome +38 · não gasta ação'),
+    disabled:stock<=0||need>=95,
+    fn:()=>{if(Math.abs(S.x-st.x)<14)interact(kind);else goToStation(kind);}}],st.x/W*100);}
+function useMedicine(){if(S.stock.remedio<=0||S.res.vida>=95)return;
+ S.stock.remedio--;applyFx({vida:26},S.x);say('Remédio tomado. A Vida agradece, parceiro.','calm');renderHUD();}
+function openInventory(){renderInventory();$('invPanel').hidden=false;$('invBtn').setAttribute('aria-expanded','true');$('invClose').focus();}
+function closeInventory(){$('invPanel').hidden=true;$('invBtn').setAttribute('aria-expanded','false');}
+
+/* ---------- história dias 7–30: objetivo do dia (seta só nele) ---------- */
+const DAYTASK={
+ 7:{station:'bat',obj:'a bateria tá no fim: carregue no módulo de máquinas. Água guardada também escasseando — fique de olho no estoque.',
+    narr:'Dia 7. Uma semana sozinho. A rotina virou religião: conferir, consertar, respirar.',
+    say:'Sete dias. O Monza da prateleira já me viu chorar duas vezes. Segredo nosso.','emotion':'sad'},
+ 8:{station:'janela',obj:'aquela batidinha de novo, mais forte… olhe pela janela, em direção à cápsula trancada.',
+    narr:'Dia 8. [toc… toc… toc…] — de novo. E dessa vez não parece cano.',
+    say:'Tá. Isso não é cano. Cano não tem ritmo. …Ou tem?','emotion':'scared'},
+ 9:{station:'prateleira',obj:'água e bateria acabando: revise a corda e a mochila na prateleira. Amanhã você vai até a cápsula separada.',
+    narr:'Dia 9. O estoque conta a verdade: sem a cápsula lá fora, não há dia 20.',
+    say:'Amanhã eu vou. Corda, mochila, coragem emprestada.','emotion':'calm'},
+ 10:{station:'janela',obj:'🚀 hoje é o dia: vá até a janela e saia de corda até a cápsula que você achava que tinha explodido. Precisa de água e bateria.',
+    narr:'Dia 10. Jack prende a corda, respira fundo e pula pro vazio.',
+    say:'Se eu não voltar… Monza, você fica com a nave.','emotion':'scared'},
+ 11:{station:'janela',obj:'ele bate em Morse pelo vidro da cápsula. Vá até a janela e responda — do seu jeito.',
+    narr:'Dia 11. [toc-toc… toc…] Um padrão. Ele está tentando falar com você.',
+    say:'Morse. O bicho sabe Morse. Ou eu tô doido de vez.','emotion':'scared'},
+ 12:{station:'janela',obj:'o vidro da cápsula embaçou e ele desenhou algo. Vá até a janela ver — e desenhar de volta.',
+    narr:'Dia 12. No vidro embaçado da cápsula: um desenho torto de duas figuras.',
+    say:'Ele desenhou… nós dois? Ele de casquinho redondo, eu de chapéu. Fofo demais.','emotion':'calm'},
+ 13:{station:'janela',obj:'ele tá sem comida lá dentro. Vá até a janela e decida: dividir do seu estoque ou guardar tudo pra você.',
+    narr:'Dia 13. Ele aponta pra barriga, depois pra você. Linguagem universal: fome.',
+    say:'Se eu dividir, dura menos pra mim. Se não dividir… dura menos pra ele.','emotion':'sad'},
+ 14:{station:'livros',obj:'estude os manuais: como restaurar oxigênio e energia de uma cápsula separada. Amanhã você tenta.',
+    narr:'Dia 14. Jack decide: ninguém fica preso sozinho no escuro. Nem ele.',
+    say:'Hurley. Vou te chamar de Hurley. Nome de gente boa. Segura aí, Hurley.','emotion':'calm'},
+ 15:{station:'o2',obj:'🚨 restaure o oxigênio da cápsula do Hurley pelo tubo de oxigênio. Só depois dormir.',
+    narr:'Dia 15. O tubo reserva pode alimentar a cápsula dele. Vai custar bateria e ar.',
+    say:'Válvula azul, filtro, paciência… respira, Hurley.','emotion':'calm'},
+ 16:{station:'janela',obj:'🚀 oxigênio restaurado: vá até a janela, saia de corda e liberte o Hurley.',
+    narr:'Dia 16. Hoje a cápsula abre. Seja lá o que sair de lá… é amigo.',
+    say:'Vem, Hurley. Casa é pequena, mas o coração é grande.','emotion':'happy'},
+ 17:{station:'janela',obj:'o Hurley não precisa de oxigênio: vá até a janela e mande ele buscar caixas lá fora — ou vá você, de corda.',
+    narr:'Dia 17. Dois sobreviventes. E um deles respira vácuo como quem respira brisa.',
+    say:'Hurley, parceiro: caixa lá fora, você busca. Eu fico com o rádio e a torcida.','emotion':'happy'},
+ 18:{station:'prateleira',obj:'hora de dividir os suprimentos na prateleira: como vocês dois vão racionar água e comida?',
+    narr:'Dia 18. Estoque dividido é estoque que dura — ou que falta pros dois.',
+    say:'Regra da casa, Hurley: ninguém passa fome sozinho.','emotion':'calm'},
+ 19:{station:'radio',obj:'fragmentos no rádio de novo: ouça com atenção. Pode ser a BASA.',
+    narr:'Dia 19. [chiado… uma voz… chiado] Alguém, em algum lugar, ainda transmite.',
+    say:'Repete. Repete, pelo amor de Deus, repete…','emotion':'scared'},
+ 20:{station:'radio',obj:'decida no rádio: gastar bateria pra amplificar o sinal de socorro ou economizar energia.',
+    narr:'Dia 20. Um sinal fraco pode virar resgate — se a bateria aguentar.',
+    say:'Ou a gente grita pro universo, ou guarda a voz. Escolhe, Jack.','emotion':'calm'},
+ 21:{station:'o2',obj:'🚨 filtro de oxigênio entupido de novo: limpe no tanque. Só depois dormir.',
+    narr:'Dia 21. O ar com gosto de moeda velha voltou. Rotina de sobrevivência.',
+    say:'De novo, filtro? A gente já conversou sobre isso.','emotion':'angry'},
+ 22:{station:'janela',obj:'caixas novas à deriva lá fora: vá até a janela e busque suprimentos — Hurley ou você.',
+    narr:'Dia 22. Destroços novos passaram perto. Onde tem destroço, tem caixa.',
+    say:'Olha lá, Hurley: presente do universo. Ou armadilha. Um dos dois.','emotion':'calm'},
+ 23:{station:'prateleira',obj:'o Hurley acordou mal, tremendo. Na prateleira tem remédio guardado — decida o que fazer.',
+    narr:'Dia 23. Hurley encolhido no canto, fazendo um som baixinho. Ele tá doente.',
+    say:'Ei, ei… fica comigo, parceiro. Não me deixa sozinho de novo.','emotion':'sad'},
+ 24:{station:'livros',obj:'dia de ensinar e aprender palavras com os livros: a língua de vocês dois tá nascendo.',
+    narr:'Dia 24. Jack aponta: “água”. Hurley repete do jeito dele. E ri.',
+    say:'Isso, Hurley: á-gua. E isso aqui é “amigo”. Repete: a-mi-go.','emotion':'happy'},
+ 25:{station:'bat',obj:'o painel solar tá falhando: decida na bateria — consertar juntos lá fora ou descansar e economizar.',
+    narr:'Dia 25. A energia oscila. Sem painel, sem rádio. Sem rádio, sem resgate.',
+    say:'Painel solar, seu danado. Hoje a gente se entende.','emotion':'calm'},
+ 26:{station:'radio',obj:'o sinal ficou claro: ouça o rádio. Algo — ou alguém — está vindo.',
+    narr:'Dia 26. Coordenadas. Uma janela de aproximação. Dia 30.',
+    say:'Dia trinta. Quatro dias, Hurley. Segura a minha mão — metaforicamente, a sua é uma mãozinha.','emotion':'happy'},
+ 27:{station:'o2',obj:'🚨 vazamento pequeno no tubo de oxigênio: conserte no tanque. Só depois dormir.',
+    narr:'Dia 27. Chiado fino no tubo. A nave testando vocês até o fim.',
+    say:'Não, senhora nave. A gente vai sair daqui vivos.','emotion':'angry'},
+ 28:{station:'prateleira',obj:'prepare-se na prateleira pro dia 30: sinalizador pra serem vistos ou cápsula de fuga pronta, por precaução.',
+    narr:'Dia 28. Preparar o melhor, esperar o pior. Jeito cowboy de viver.',
+    say:'Sinalizador ou fuga… o que um astronauta de verdade faria? Os dois, se desse.','emotion':'calm'},
+ 29:{station:'janela',obj:'última noite antes do dia 30: vá até a janela. O que você faz com ela?',
+    narr:'Dia 29. A Terra azul lá embaixo. Amanhã, tudo muda — de um jeito ou de outro.',
+    say:'Se amanhã der tudo errado, Hurley… valeu cada dia.','emotion':'sad'},
+ 30:{station:'radio',obj:'📡 DIA 30: algo enorme se aproxima. Vá até o rádio e veja quem veio.',
+    narr:'Dia 30. O radar acende. Uma presença enorme entrando no alcance.',
+    say:'É agora. Segura firme, parceiro.','emotion':'scared'}};
+const CHOICE_DAYS=[11,12,13,17,18,20,22,23,25,28,29];
+function markTask(id){if(S.day<7||S.taskDone)return;const t=DAYTASK[S.day];
+ if(t&&(id===t.station||(t.station==='o2'&&id==='o2fix')||id==='fetch')){S.taskDone=true;
+  objective('feito por hoje. O resto do dia é seu — cuide-se, beba, coma e durma quando quiser.');}}
+function showChoice(title,opts,x){S.choicePending=true;
+ showPop(title,opts.map(o=>({label:o.label,hint:o.hint,disabled:o.disabled,fn:()=>chooseOption(o)})),(x||640)/W*100);}
+function chooseOption(o){S.choicePending=false;S.choicesMade++;
+ if(o.spend&&!spendAction(o.spend))return;
+ if(o.fetchBy==='hurley')S.hurleyFetch={t:0}; /* ele nada no vácuo até a caixa e volta */
+ if(o.stock)for(const k in o.stock)S.stock[k]=Math.max(0,S.stock[k]+o.stock[k]);
+ if(o.friend)S.friend=clamp(S.friend+o.friend,0,100);
+ if(o.flag)S.flags[o.flag]=true;
+ if(o.fx)applyFx(o.fx,S.x);
+ if(o.line)say(o.line,o.emotion||'calm',o.speaker);
+ if(o.line2)setTimeout(()=>say(o.line2,o.emotion2||'calm',o.speaker2),2700);
+ if(o.task){S.taskDone=true;objective('feito por hoje. O resto do dia é seu — cuide-se, beba, coma e durma quando quiser.');}
+ renderHUD();}
+function fetchOptions(isTask){return[
+ {label:'👽 Mandar o Hurley buscar',hint:'ele não precisa de oxigênio · seguro · traz suprimentos',spend:'fetch',fetchBy:'hurley',task:isTask,
+  stock:{agua:2,comida:1},friend:3,line:'Vai, Hurley! Caixa marrom, escrito BASA. Isso, parceiro!',
+  line2:'Jack! Caixa! Água! Comida! Hurley bom!',speaker2:'Hurley',emotion2:'happy'},
+ {label:'🪢 Ir eu mesmo, de corda',hint:'traz mais, mas cansa e gasta oxigênio',spend:'fetch',task:isTask,
+  stock:{agua:3,comida:2},fx:{vida:-6,o2:-7,san:3},line:'Voltei. Inteiro, mais ou menos. E com as mãos cheias.'},
+ {label:'🌙 Só olhar a Lua',hint:'descanso pra cabeça · Sanidade +7',spend:'janela',fx:{san:7},
+  line:'A Lua continua lá, fazendo pose. Um dia eu volto pra casa.'}];}
+function choiceFor(day){switch(day){
+ case 11:return{title:'👽 [toc-toc… toc…] Ele bate em Morse pelo vidro. Como responder?',opts:[
+  {label:'✋ Bater de volta, com calma',hint:'“estou aqui, não vou te machucar”',friend:15,task:true,fx:{san:4},
+   line:'Isso… toc, toc. Tô aqui. Não vou te machucar, parceiro.'},
+  {label:'😨 Recuar, com medo',hint:'ele percebe o medo',friend:-8,task:true,fx:{san:-5},
+   line:'Não, não, não. Bicho batendo em Morse é demais pra mim hoje.'},
+  {label:'🔇 Ignorar e voltar pra dentro',hint:'o silêncio também responde',friend:-13,task:true,fx:{san:-3},
+   line:'Se eu não olhar, não existe. …Não funcionou nem no dia 1.'}]};
+ case 12:return{title:'🎨 No vidro embaçado: duas figuras de mãos dadas. Desenhar de volta?',opts:[
+  {label:'🏠 Desenhar sua casa e a Terra',hint:'mostrar de onde você veio',friend:15,task:true,fx:{san:7},
+   line:'Isso aqui é a Terra. Minha casa. E isso… sou eu, com chapéu. Longa história.'},
+  {label:'🚀 Desenhar o plano de resgate',hint:'a cápsula, a corda, a porta abrindo',friend:9,task:true,fx:{san:3},
+   line:'Olha: eu, a corda, sua porta. Eu vou te tirar daí. Entendeu?'},
+  {label:'🧽 Apagar e não responder',hint:'ele fica olhando o vidro limpo',friend:-11,task:true,fx:{san:-4},
+   line:'Desenho bonito demais pra ser verdade. Melhor não criar esperança.'}]};
+ case 13:return{title:'🍞 Ele aponta pra barriga. Seu estoque é curto. Dividir?',opts:[
+  {label:'🍞 Passar 1 ração pela escotilha',hint:'consome 1 ração do estoque · ele não esquece',stock:{comida:-1},
+   disabled:S.stock.comida<=0,friend:17,task:true,line:'Come devagar, Hurley. É ração, não banquete — mas é sua.'},
+  {label:'💧 Passar 1 garrafa de água',hint:'consome 1 garrafa do estoque',stock:{agua:-1},
+   disabled:S.stock.agua<=0,friend:13,task:true,line:'Água primeiro. Fome a gente negocia depois.'},
+  {label:'🔒 Guardar tudo pra você',hint:'sobrevivência em primeiro lugar…?',friend:-14,task:true,fx:{san:-6},
+   line:'Desculpa, parceiro. Se eu cair, ninguém te tira daí. …É o que eu digo pra mim mesmo.'}]};
+ case 17:case 22:return{title:'📦 Caixas de suprimento à deriva lá fora. Quem busca?',opts:fetchOptions(true)};
+ case 18:return{title:'⚖️ Racionar os suprimentos dos dois. Como?',opts:[
+  {label:'🤝 Dividir tudo por igual',hint:'consome 1 ração e 1 garrafa hoje · justo pros dois',stock:{comida:-1,agua:-1},
+   disabled:S.stock.comida<=0&&S.stock.agua<=0,friend:13,task:true,fx:{comida:20,agua:20,san:5},
+   line:'Metade pra cada um. Regra da casa, Hurley: ninguém passa fome sozinho.'},
+  {label:'🧑‍🚀 Jack come mais (ele conserta tudo)',hint:'Vida e Fome sobem · Hurley percebe',stock:{comida:-1},
+   disabled:S.stock.comida<=0,friend:-12,task:true,fx:{comida:38,vida:6},
+   line:'Eu preciso de força pra consertar a nave… é verdade. É só não é toda a verdade.'},
+  {label:'👽 Hurley come mais (ele busca lá fora)',hint:'consome 1 ração · ele fica forte e grato',stock:{comida:-1},
+   disabled:S.stock.comida<=0,friend:9,task:true,fx:{san:4},
+   line:'Come, parceiro. Amanhã você nada no vácuo por nós dois.'}]};
+ case 20:return{title:'📡 Amplificar o sinal de socorro gasta muita bateria. Fazer?',opts:[
+  {label:'📡 Amplificar o sinal',hint:'Bateria -18 · alguém pode ouvir',friend:5,flag:'signal',task:true,
+   fx:{bat:-18,san:9},line:'Alô, universo! Dois sobreviventes aqui! Um deles tem um casco de cristal que brilha e é gente boa!'},
+  {label:'🔋 Economizar a bateria',hint:'energia guardada · silêncio continua',task:true,fx:{san:-5},
+   line:'Sem bateria não tem rádio, sem rádio não tem nada. Guarda a voz, Jack.'}]};
+ case 23:return{title:'🤒 Hurley tremendo, doente. Tem remédio guardado na prateleira.',opts:[
+  {label:'🩹 Dar o remédio pra ele',hint:'consome 1 remédio do estoque · ele melhora',stock:{remedio:-1},
+   disabled:S.stock.remedio<=0,friend:19,task:true,flag:'hurleyHealed',fx:{san:6},
+   line:'Isso, parceiro… bebe. Remédio humano em alien: ciência de ponta, torce comigo.'},
+  {label:'🔒 Guardar o remédio pra você',hint:'e se você adoecer depois?',friend:-15,task:true,fx:{san:-8},
+   line:'Se eu cair doente, morremos os dois… É o que eu digo. O Hurley só treme.'}]};
+ case 25:return{title:'☀️ Painel solar falhando. Consertar lá fora, juntos?',opts:[
+  {label:'🛠️ Consertar juntos (Hurley segura, Jack aperta)',hint:'Bateria +26 · cansa o corpo',friend:11,task:true,
+   fx:{bat:26,vida:-5,san:5},line:'Segura aí, Hurley… isso! Painel vivo de novo. Dupla imbatível.'},
+  {label:'😴 Descansar e economizar energia',hint:'Sanidade e Vida sobem · painel continua fraco',task:true,
+   fx:{san:12,vida:6,bat:6},line:'Hoje a nave que lute. A gente descansa — amanhã é outro dia.'}]};
+ case 28:return{title:'🎒 Preparar pro dia 30. Só dá pra caprichar numa coisa:',opts:[
+  {label:'🔦 Sinalizador e luzes no máximo',hint:'serem vistos de longe · Bateria -8',friend:8,flag:'signal',task:true,
+   fx:{bat:-8,san:5},line:'Se alguém passar perto, vai ver a gente brilhando igual árvore de Natal.'},
+  {label:'🛟 Cápsula de fuga pronta',hint:'plano B se tudo der errado',flag:'pod',task:true,fx:{san:3},
+   line:'Fuga pronta, corda enrolada, mochila na porta. Tomara que não precise.'}]};
+ case 29:return{title:'🌙 Última noite. A Terra azul lá embaixo, Hurley do seu lado.',opts:[
+  {label:'💬 Conversar até tarde com o Hurley',hint:'a língua misturada de vocês dois',friend:13,task:true,fx:{san:9},
+   line:'Hurley… se amanhã der tudo errado, valeu cada dia, parceiro.',
+   line2:'Jack… amigo. Casa… longe. Mas coração… perto.',speaker2:'Hurley',emotion2:'happy'},
+  {label:'😴 Dormir cedo e guardar forças',hint:'Vida e Sanidade sobem',friend:-4,task:true,fx:{vida:10,san:10},
+   line:'Amanhã eu preciso estar inteiro. Boa noite, Hurley.'}]};
+ }return null;}
+
+function startDay(day){S.day=day;S.actions=3;S.used={};S.mode='play';S.lock=false;S.pending=null;S.knocksToday=0;S.funnyToday='';S.taskDone=false;S.choicePending=false;hidePop();S.knockIn=(day>=3&&day<=9)?rnd(14,24):999;renderHUD();
+ if(day===1){objective('faça o inventário — aperte 🎒 Inventário aqui embaixo e confira os 5 itens, ou clique nos objetos marcados na nave.');
+  narr('Dia 1. Jack acorda sozinho nos dois módulos que sobraram: comando e máquinas.');
+  say('…Alguém? …Engenheira? …Pessoal, respondam.','scared');
+  say('Tá. Tá bom. Primeiro: o que sobrou? Inventário. Um passo de cada vez, astronauta.','calm');}
+ if(day===2){objective('🚨 Emergência: leia o manual nos livros pra aprender a consertar o vazamento. Só depois dormir.');
+  narr('Dia 2. Um chiado fino vem do tubo de oxigênio. Vazamento.');
+  say('Manual de oxigênio… tá. Já fui cowboy, já fui militar… agora é virar engenheiro.','calm');
+  say('Dormir depois. Primeiro esse vazamento.','angry');}
+ if(day===3){objective('ouça o rádio. E cuide de você: comer, beber, descansar, olhar a janela.');
+  narr('Dia 3. Rotina. O silêncio começa a pesar mais que a gravidade.');
+  say('Dia três. A Terra continua lá. Eu continuo aqui.','sad');}
+ if(day===4){objective('🚨 Emergência: limpe o filtro de oxigênio entupido no tanque. Só depois dormir.');
+  narr('Dia 4. O ar está com gosto de moeda velha. Filtro entupido.');
+  say('Sonhei com a tripulação rindo. Acordei e o silêncio riu de volta.','sad');}
+ if(day===5){objective('a bateria está caindo: carregue no módulo de máquinas ou aqueça a nave na cama. Escolha — não dá pra tudo.');
+  narr('Dia 5. Frio. A bateria cai mais rápido que a esperança.');
+  say('Água e bateria no fim… aquela cápsula separada ainda tá lá fora. Um dia vou ter que ir.','calm');}
+ if(day===6){objective('algo está chamando no rádio…');
+  narr('Dia 6. O rádio, mudo há dias, acende sozinho.');
+  setTimeout(startEgg,2600);}
+ if(day>=7){const t=DAYTASK[day];
+  if(t){objective(t.obj);if(t.narr)narr(t.narr);
+   if(t.say)say(t.say,t.emotion||'calm',t.speaker);
+   if(day===17)setTimeout(()=>say('Hurley busca caixa. Hurley não precisa ar. Hurley ajuda Jack.','happy','Hurley'),2800);
+   if(day===24)setTimeout(()=>say('Á-gua… a-mi-go. Jack amigo. Hurley amigo.','happy','Hurley'),2800);
+   if(day===30)setTimeout(()=>say('Jack… medo. Mas Jack… junto. Hurley junto.','calm','Hurley'),2800);}}
+ renderHUD();}
+function requirements(){if(S.day===1){const n=Object.keys(S.inv).length;return n>=5?null:'ainda faltam '+(5-n)+' itens do inventário';}
+ if(S.day===2){if(!S.learned)return 'leia os manuais primeiro';if(!S.leakFixed)return 'conserte o vazamento de oxigênio';}
+ if(S.day===3&&!S.radioHeard)return 'ouça o rádio antes de dormir';
+ if(S.day===4&&!S.filterFixed)return 'limpe o filtro de oxigênio';
+ if(S.day===5&&!S.used.bat&&!S.used.cama)return 'carregue a bateria ou aqueça a nave';
+ if(S.day===6&&!S.eggDone)return 'ouça o que está chamando no rádio';
+ if(S.day===6&&!S.prepared)return 'prepare a corda e a mochila na prateleira';
+ if(S.day>=7&&!S.taskDone&&DAYTASK[S.day])return DAYTASK[S.day].obj;
+ return null;}
+function activeEmergency(){
+ if(S.day===2&&!S.leakFixed)return{kind:'leak',station:S.learned?'o2':'livros',
+  objective:S.learned?'🚨 Emergência: conserte o vazamento no tubo de oxigênio (marcador vermelho). Só depois dormir.'
+   :'🚨 Emergência: leia o manual nos livros pra aprender a consertar o vazamento. Só depois dormir.'};
+ if(S.day===4&&!S.filterFixed)return{kind:'filter',station:'o2',
+  objective:'🚨 Emergência: limpe o filtro de oxigênio entupido no tanque (marcador vermelho). Só depois dormir.'};
+ if((S.day===15||S.day===21||S.day===27)&&!S.taskDone)return{kind:'filter',station:'o2',objective:DAYTASK[S.day].obj};
+ return null;}
+function isPriorityAction(id){const em=activeEmergency();
+ if(em)return id===(em.station==='livros'?'livros':'o2fix');
+ if(S.day>=7&&!S.taskDone){const t=DAYTASK[S.day];
+  if(t&&(id===t.station||(t.station==='o2'&&id==='o2fix')||id==='fetch'))return true;}
+ if(S.day===3&&!S.radioHeard)return id==='radio';
+ if(S.day===5&&!S.used.bat&&!S.used.cama)return id==='bat'||id==='cama';
+ if(S.day===6&&S.eggDone&&!S.prepared)return id==='prateleira';
+ return false;}
+function pendingRequirementText(){const em=activeEmergency();if(em)return em.objective;
+ const r=requirements();return r?'antes de dormir: '+r+'.':null;}
+function spendAction(id){if(S.day===1)return true;
+ /* emergência (e a tarefa obrigatória do dia) nunca é bloqueada pelo limite de ações */
+ if(isPriorityAction(id)&&S.actions<=0&&!S.used[id]){S.used[id]=true;markTask(id);const em=activeEmergency();
+  say(em?'Dormir depois. Primeiro '+(em.kind==='leak'?'esse vazamento':'esse filtro')+'.'
+   :'Dormir depois. Primeiro terminar o que falta hoje.','angry');
+  renderHUD();return true;}
+ if(S.used[id]){const em=activeEmergency();
+  if(em){say('Já fiz isso hoje. Agora é '+(em.station==='livros'?'ler o manual':'consertar')+' — dormir depois.','calm');objective(em.objective);}
+  else say('Já fiz isso hoje. Amanhã, de novo.','calm');return false;}
+ if(S.actions<=0){const em=activeEmergency();
+  if(em){say('Dormir depois. Primeiro '+(em.kind==='leak'?'esse vazamento':'esse filtro')+'.','angry');objective(em.objective);}
+  else if(pendingRequirementText()){say('Dormir depois. Primeiro terminar o que falta hoje.','calm');objective(pendingRequirementText());}
+  else say('Acabou o dia pra mim. Hora de dormir.','sad');return false;}
+ S.actions--;S.used[id]=true;markTask(id);renderHUD();return true;}
+function collectCrate(crate){if(S.mode!=='play'||S.lock||S.busy||S.collect)return;
+ if(S.day===1&&Object.keys(S.inv).length<5){say('Primeiro o inventário. Depois eu pesco caixa no espaço.','calm');return;}
+ if(S.actions<=0){const em=activeEmergency();
+  if(em){say('Caixa depois. Primeiro '+(em.kind==='leak'?'esse vazamento':'esse filtro')+'.','angry');objective(em.objective);}
+  else if(pendingRequirementText()){say('Caixa depois. Primeiro terminar o que falta hoje.','calm');objective(pendingRequirementText());}
+  else say('Acabou o dia pra mim. A caixa espera até amanhã.','sad');return;}
+ S.actions--;S.busy=true;S.collect={crate:crate,t:0,x0:crate.x,y0:crate.y};beep(520);renderHUD();}
+function finishCollect(){const c=S.collect.crate;S.collect=null;S.busy=false;c.got=true;
+ if(c.fun){S.funnyItems.push(c.fun);S.funnyToday=c.fun;}
+ const k=c.loot[0];
+ if(k==='stockAgua'||k==='stockComida'){const key=k==='stockAgua'?'agua':'comida';
+  S.stock[key]+=c.loot[1];
+  floater(S.x,'+'+c.loot[1]+(key==='agua'?' garrafas guardadas':' rações guardadas'),'#ffd28a');}
+ else if(k==='remedio'){S.stock.remedio+=c.loot[1];floater(S.x,'+1 remédio guardado','#ffd28a');}
+ else{const fx={};fx[k]=c.loot[1];applyFx(fx,S.x);}
+ say(c.loot[2],'happy');renderHUD();}
+function lockedClick(){if(S.time-S.lockedSayT<4)return;S.lockedSayT=S.time;beep(240);
+ if(S.hurleyFree){say('A cápsula vazia do Hurley. Ele nem olha pra trás — e eu entendo.','calm');return;}
+ if(S.metHurley){say('É a cápsula do Hurley. Ele tá lá dentro, esperando. Aguenta, parceiro.','sad');return;}
+ say(S.knockHeard?'Trancada… e aquele toc, toc veio daí. Não. Imaginação. Tem que ser.'
+  :'Trancada. Não consigo abrir daqui… O que será que tem lá dentro?','scared');}
+function interact(id){const st=STATIONS.find(s=>s.id===id);S.busy=true;S.interactId=id;S.interactT=0;
+ setTimeout(()=>{S.busy=false;S.interactId=null;doInteract(id,st.x);renderHUD();},850);}
+function doInteract(id,x){
+ if(S.day===1&&!(Object.keys(S.inv).length>=5&&(id==='agua'||id==='comida'))){if(INV.includes(id)){if(S.inv[id]){say('Já contei isso. Termina o inventário que aí eu bebo e como em paz.','calm');return;}
+   S.inv[id]=true;beep(990);floater(x,'✓ '+INVNAME[id],'#ffd28a');
+   const n=Object.keys(S.inv).length;
+   say({o2:'Oxigênio… dá pra um tempo. Não pra sempre.',agua:'Água contada. Pouca. Anotado no coração.',
+    comida:'Ração. Sabor de papelão com saudade.',bat:'Bateria. O rádio vai ter que esperar a vez dele.',
+    prateleira:'Kit médico, cartinhas de futebol… e o Monza 86. Prioridades.'}[id],'calm');
+   if(n>=5){objective('inventário pronto. Aperte Dormir quando estiver pronto.');say('É isso. Eu, dois módulos e teimosia. Dá pra começar.','calm');}
+   else objective('inventário: '+n+'/5 — continue pelo botão 🎒 Inventário ou pelos objetos marcados.');
+  }else say('Depois. Primeiro o inventário.','calm');return;}
+ /* dias 7–30: escolhas da história na estação marcada */
+ if(S.day>=7&&!S.taskDone&&CHOICE_DAYS.includes(S.day)){const t=DAYTASK[S.day];
+  if(t&&t.station===id){const c=choiceFor(S.day);if(c){showChoice(c.title,c.opts,x);return;}}}
+ if(id==='janela'&&S.day===10&&!S.metHurley){if(!spendAction('janela'))return;startScene('meet');return;}
+ if(id==='janela'&&S.day===16&&!S.hurleyFree){if(!spendAction('janela'))return;startScene('free');return;}
+ if(id==='radio'&&S.day===30){S.taskDone=true;finale();return;}
+ if(id==='o2'&&(S.day===15||S.day===21||S.day===27)&&!S.taskDone){if(!spendAction('o2fix'))return;
+  if(S.day===15){S.friend=clamp(S.friend+12,0,100);applyFx({bat:-10,o2:-4,san:7},x);
+   say('Oxigênio pra cápsula dele… respira, Hurley. Respira.','calm');
+   setTimeout(()=>say('Jack… ar. Ar bom. Obrigado… amigo.','happy','Hurley'),2500);}
+  else{applyFx({o2:16,bat:-4},x);
+   say(S.day===21?'Filtro limpo de novo. A rotina que salva a gente.':'Vazamento fechado. Não, senhora nave: a gente sai daqui vivos.','calm');}
+  objective('feito por hoje. O resto do dia é seu — durma quando quiser.');return;}
+ if(id==='janela'&&S.hurleyFree&&S.day>=17&&S.day<30&&!S.used.fetch){
+  showChoice('📦 Buscar suprimentos lá fora — quem vai?',fetchOptions(false),x);return;}
+ /* dias 2-6 e estações livres */
+ if(id==='livros'){if(!spendAction(id))return;
+  if(S.day===2&&!S.learned){S.learned=true;say('Entendi: válvula azul, filtro, paciência. Agora o vazamento.','happy');objective(activeEmergency().objective);applyFx({san:4},x);}
+  else if(S.day===14){S.friend=clamp(S.friend+6,0,100);say('Restaurar oxigênio de cápsula separada: tubo reserva, válvula azul, fé. Amanhã, Hurley.','calm');applyFx({san:6},x);}
+  else if(S.day===24){S.friend=clamp(S.friend+7,0,100);say('“Água”, “comida”, “amigo”, “casa”. Nosso dicionário tem quatro palavras e vale um tesouro.','happy');applyFx({san:8},x);}
+  else{say('Relendo o manual. A parte do “não entre em pânico” continua ótima.','calm');applyFx({san:5},x);}return;}
+ if(id==='o2'){if(S.day===2&&!S.leakFixed){if(!S.learned){say('Sem ler o manual eu só pioro isso. Livros primeiro. Dormir depois.','angry');objective(activeEmergency().objective);return;}
+   if(!spendAction('o2fix'))return;S.leakFixed=true;noise(.5,.15,'highpass',2000);
+   say('Na marra e no manual. Vazamento fechado, parceiro. Agora sim, posso dormir.','happy');objective('vazamento consertado! Agora sim: use o resto do dia ou aperte Dormir.');applyFx({o2:14,bat:-3},x);return;}
+  if(S.day===4&&!S.filterFixed){if(!spendAction('o2fix'))return;S.filterFixed=true;
+   say('Filtro limpo. O ar voltou a ter gosto de… ar. Luxo. Agora sim, posso dormir.','happy');objective('filtro limpo! Agora sim: use o resto do dia ou aperte Dormir.');applyFx({o2:16,san:3},x);return;}
+  if(!spendAction(id))return;say('Manutenção no oxigênio. Respirar continua sendo meu hobby favorito.','calm');applyFx({o2:9,bat:-4},x);return;}
+ if(id==='radio'){if(!spendAction(id))return;noise(1.6,.12,'bandpass',1100);
+  if(S.day===3){S.radioHeard=true;say('Só chiado. BASA? Terra? Alguém aí…? …É. Só eu e o chiado.','sad');objective('rádio ouvido. O resto do dia é seu — durma quando quiser.');applyFx({bat:-5,san:-4},x);}
+  else if(S.day===5){say('Espera… um bip? …Foi nada. Ou foi? Guarda isso, coração.','scared');applyFx({bat:-6,san:2},x);}
+  else if(S.day===6){say('Nada. Nem a respiração. Como se nunca tivesse acontecido.','scared');applyFx({bat:-4,san:-3},x);}
+  else if(S.day>=26){say('O sinal tá claro… coordenadas, janela de aproximação, dia 30. Alguém vem, Hurley!','happy');applyFx({bat:-5,san:9},x);}
+  else if(S.day>=17){say('Fragmentos de voz no chiado… BASA? Terra? Repete, repete…','scared');applyFx({bat:-5,san:3},x);}
+  else{say('Chiado, chiado… e mais chiado. Programa favorito.','calm');applyFx({bat:-5,san:-2},x);}return;}
+ if(id==='janela'){if(!spendAction(id))return;
+  if(S.day===4&&!S.used.bike){S.used.bike=true;S.bikeT=3.2;say('…Uma bicicletinha? Na frente da Lua? Piscou, perdeu. Tô vendo coisa.','scared');applyFx({san:6},x);}
+  else if(S.metHurley&&!S.hurleyFree){say('Ele tá lá, olhando de volta. Aguenta, Hurley. Tô trabalhando nisso.','sad');applyFx({san:4},x);}
+  else if(S.hurleyFree){say('Eu, o Hurley e a Lua. Família esquisita, mas família.','happy');applyFx({san:7},x);}
+  else{say('A Lua continua lá, fazendo pose. Um dia eu volto pra casa.','calm');applyFx({san:7},x);}return;}
+ if(id==='agua'){if(S.stock.agua<=0){say('Sem água guardada no tanque. Preciso achar mais — caixas lá fora, talvez.','sad');return;}
+  if(S.res.agua>=95){say('Sede cheia. Guarda a garrafa pra quando precisar.','calm');return;}
+  S.stock.agua--;say('Água! …Melhor. Muito melhor.','happy');applyFx({agua:38,san:2},x);
+  floater(x,'-1 garrafa do estoque','#9fd0ff');return;}
+ if(id==='comida'){if(S.stock.comida<=0){say('Sem ração guardada. A prateleira tá vazia e a barriga também.','sad');return;}
+  if(S.res.comida>=95){say('Barriga cheia. Guarda a ração pra depois.','calm');return;}
+  S.stock.comida--;say('Ração de novo. O Monza da prateleira come melhor que eu — mas enche.','calm');applyFx({comida:38,san:2},x);
+  floater(x,'-1 ração do estoque','#ffd28a');return;}
+ if(id==='bat'){if(!spendAction(id))return;say('Carregando. Luz, rádio e calor brigando pela mesma tomada.','calm');if(S.day===5)objective('bateria carregada. Durma quando quiser — ou gaste o resto do dia cuidando de você.');applyFx({bat:16,o2:-2},x);return;}
+ if(id==='cama'){const em=activeEmergency();
+  if(em){say('Cama depois. Primeiro '+(em.kind==='leak'?'esse vazamento':'esse filtro')+'. Não durmo com a nave assim.','angry');objective(em.objective);return;}
+  if(!spendAction(id))return;
+  if(S.day===5)say('Aquecendo a nave e descansando. Bateria que lute.','calm');else say('Descanso de astronauta: capacete do lado, um olho aberto. Hábito antigo.','calm');
+  if(S.day===5)objective('nave aquecida e Jack descansado. Durma quando quiser.');applyFx({san:8,vida:5,bat:-3},x);return;}
+ if(id==='prateleira'){if(S.day===6&&(!S.eggDone||S.lock)){say('Espera… o rádio tá chamando. Primeiro isso.','scared');return;}
+  if(S.day===6&&!S.prepared){if(!spendAction(id))return;S.prepared=true;
+   say('Corda, mochila, lanterna. Dia dez eu vou até aquela cápsula. Tem água lá. Tem que ter.','calm');
+   objective('tudo pronto. Durma — o protótipo termina aqui, a história não.');applyFx({san:4},x);return;}
+  if(!spendAction(id))return;say('Cartinha rara, pôster dos anos 80 e o Monza 86. Minha família de prateleira.','happy');applyFx({san:8},x);return;}
+}
+function startEgg(){if(S.eggDone||S.mode!=='play')return;S.eggDone=true;S.lock=true;S.eggT=5.6;S.pending=null;
+ S.tx=STATIONS[0].x+70;breathing(2);renderHUD();
+ narrPriority('[uma respiração pesada, dentro de uma máscara…]','Rádio');
+ setTimeout(()=>{say('…Vocês viram isso? …Não. Não viram. Tô sozinho aqui.','scared');},5200);
+ setTimeout(()=>{S.lock=false;objective('prepare a corda e a mochila na prateleira. No dia 10, você vai até a cápsula separada.');renderHUD();},6200);}
+function triggerKnock(){S.knocksToday++;S.knockHeard++;S.knockIn=S.knocksToday>=2?999:rnd(60,90);
+ S.knockFxT=3;S.dir=1;S.tx=S.x;knockSfx();
+ narr('[toc… toc… toc… bem fraquinho, de algum lugar lá fora]','???');
+ say(['…Ouviram isso? …Não. Não ouviram. Tô ficando doido.',
+  'De novo esse toc, toc… Cano dilatando. Tem que ser cano.',
+  'Se tem alguém aí… bate de novo. …É. Imaginação minha.'][Math.min(S.knockHeard-1,2)],'scared');}
+const DREAMS={1:'Jack sonha com a risada da tripulação no lançamento…',2:'Sonho: a engenheira ensinando Jack a consertar tudo. Acorda sabendo um pouco mais.',
+3:'Sonho: um barulho ritmado, longe. Batida… batida… batida…',4:'Sonho: a Lua, uma bicicleta, e alguém acenando de muito longe.',
+5:'Sonho: a cápsula separada, com a luz acesa. E uma sombra se mexendo lá dentro.',6:'Jack dorme com a corda do lado da cama. O dia 10 se aproxima.'};
+function diaryLine(){let line='';
+ if(S.day===1)line='Dia 1. Contei tudo que sobrou. Sobrou pouco — e eu. Continuo.';
+ else if(S.day===2)line='Dia 2. Consertei um vazamento. Continuo sozinho, mas continuo.';
+ else if(S.day===3)line=S.knocksToday?'Dia 3. O rádio só chiou… e juro que ouvi um toc, toc. Cansaço, deve ser.'
+  :'Dia 3. O rádio só chiou. Se alguém ouve, que responda amanhã.';
+ else if(S.day===4)line=S.used.bike?'Dia 4. Limpei o filtro e vi uma bicicleta na Lua. Um dos dois é verdade.'
+  :'Dia 4. Filtro limpo, ar de volta. Pequenas vitórias contam.';
+ else if(S.day===5)line='Dia 5. Água e bateria no fim. A cápsula lá fora virou plano, não medo.';
+ else if(S.day===6)line='Dia 6. Vi uma coisa na janela que não vou escrever aqui. Corda pronta: dia 10 eu vou.';
+ else line=({7:'Dia 7. Uma semana. Bateria no fim, água contada. A cápsula lá fora virou destino.',
+ 8:'Dia 8. A batidinha tem ritmo. Cano não tem ritmo. Amanhã eu me preparo.',
+ 9:'Dia 9. Corda e mochila prontas. Se eu não voltar, o Monza fica com a nave.',
+ 10:'Dia 10. Tem alguém vivo na cápsula. Não é humano. E tá preso, sem oxigênio. Meu Deus.',
+ 11:'Dia 11. Ele bate em Morse. Eu respondi do meu jeito. A gente tá se entendendo — ou eu tô doido.',
+ 12:'Dia 12. Desenhos no vidro embaçado. Duas figuras de mãos dadas. Quase chorei no capacete.',
+ 13:'Dia 13. Dividir ou guardar? Cada escolha aqui pesa mais que a gravidade que falta.',
+ 14:'Dia 14. Nome dele: Hurley. Plano: oxigênio amanhã, liberdade depois. Segura aí, parceiro.',
+ 15:'Dia 15. Oxigênio restaurado na cápsula dele. Ouvi ele respirar e rir ao mesmo tempo.',
+ 16:'Dia 16. Hurley livre. Ele flutua pela nave igual criança em piscina. Não tô mais sozinho.',
+ 17:'Dia 17. Hurley busca caixas no vácuo sem precisar de ar. Melhor parceiro que eu já tive.',
+ 18:'Dia 18. Racionar pra dois é matemática e coração. A gente tá aprendendo.',
+ 19:'Dia 19. Vozes no rádio. Fragmentos. Alguém lá fora ainda existe.',
+ 20:'Dia 20. Sinal amplificado ou bateria guardada: cada escolha é uma aposta.',
+ 21:'Dia 21. Filtro limpo, ar de volta. Rotina é o que mantém a gente vivo.',
+ 22:'Dia 22. Caixas novas, estoque respirando. O universo, às vezes, ajuda.',
+ 23:'Dia 23. Hurley doente me assustou mais que o asteroide. Não perde ele, Jack.',
+ 24:'Dia 24. Nosso dicionário: água, comida, amigo, casa. Quatro palavras, um mundo.',
+ 25:'Dia 25. Painel solar e trabalho em dupla. A nave aguenta mais um pouco.',
+ 26:'Dia 26. Sinal claro: dia 30. Quatro dias. Segura firme, parceiro.',
+ 27:'Dia 27. Vazamento fechado. A nave testa a gente até o fim — e a gente passa.',
+ 28:'Dia 28. Preparado pro dia 30, do jeito que deu. Que venha.',
+ 29:'Dia 29. Última noite. Se der tudo errado amanhã, valeu cada dia.'}[S.day]||'Dia '+S.day+'. Continuo.');
+ if(S.funnyToday)line+=' E guardei um tesouro inútil: '+S.funnyToday.replace(/^[^ ]+ /,'')+'.';
+ return line;}
+function dreamFor(day){return ({7:'Sonho: a Terra azul, e uma batidinha ritmada ao fundo…',
+ 8:'Sonho: toc… toc… toc… alguém chamando do outro lado da parede.',
+ 9:'Sonho: Jack pulando pro vazio, corda na cintura, coração na boca.',
+ 10:'Sonho: cristais verdes brilhando no vidro escuro. E uma mãozinha acenando.',
+ 11:'Sonho: batidas em Morse virando música de viola caipira.',
+ 12:'Sonho: desenhos no vidro virando janela pra casa.',
+ 13:'Sonho: um banquete de ração dividida por dois, rindo.',
+ 14:'Sonho: Hurley livre, flutuando e rindo sem som.',
+ 15:'Sonho: ar entrando na cápsula dele como maré boa.',
+ 16:'Sonho: um astronauta e uma tartaruguinha de casco perolado brindando com água.',
+ 17:'Sonho: Hurley nadando no vácuo atrás de caixas douradas.',
+ 18:'Sonho: metade pra cada um, e sobrando pra amanhã.',
+ 19:'Sonho: uma voz no rádio chamando “Jack… Jack…”',
+ 20:'Sonho: um sinal de luz atravessando o escuro inteiro.',
+ 21:'Sonho: ar limpo com cheiro de chuva em Pelotas.',
+ 22:'Sonho: caixas de suprimento chovendo devagar no vácuo.',
+ 23:'Sonho: Hurley tremendo, os cristais fraquinhos, e Jack segurando a mãozinha dele.',
+ 24:'Sonho: “amigo” dito em duas línguas ao mesmo tempo.',
+ 25:'Sonho: o painel solar abrindo igual flor.',
+ 26:'Sonho: uma nave enorme se aproximando, luzes acesas.',
+ 27:'Sonho: a nave inteira respirando junto com eles.',
+ 28:'Sonho: sinalizador aceso, o céu inteiro olhando.',
+ 29:'Sonho: a Terra de perto. Casa. Quase dá pra tocar.'}[day]||'Jack sonha com a Terra…');}
+function sleep(){if(S.mode!=='play'||S.lock)return;const em=activeEmergency();
+ if(em){say('Ainda não dá pra dormir. Primeiro '+(S.day===15?'restaurar o oxigênio do Hurley':em.kind==='leak'?'consertar o vazamento':'limpar o filtro')+'. Dormir depois.','angry');objective(em.objective);return;}
+ const req=requirements();
+ if(req){say('Ainda não. Primeiro: '+req,'angry');objective('antes de dormir: '+req);return;}
+ hidePop();S.mode='sleep';S.sleepT=0;S.dream=DREAMS[S.day]||dreamFor(S.day);
+ objective('diário do Jack — fim do dia '+S.day+'.');narrPriority(diaryLine(),'Diário do Jack');renderHUD();
+ /* a noite cobra: Sede e Fome caem; zeradas, derrubam a Vida */
+ const fx={o2:S.hurleyFree?-6:-8,agua:-18,comida:-15,bat:-6,
+  san:(S.hurleyFree&&S.friend>=50)?2:-5};
+ if(S.day===2&&!S.leakFixed)fx.o2-=10;
+ applyFx(fx,S.x);
+ if(S.res.agua<=0)applyFx({vida:-12},S.x);
+ if(S.res.comida<=0)applyFx({vida:-10},S.x);
+ if(S.res.o2<=15)applyFx({vida:-9},S.x);
+ if(S.res.san<=10)applyFx({vida:-5},S.x);
+ if(S.res.agua>45&&S.res.comida>45&&S.res.o2>30)applyFx({vida:2},S.x);
+ if(S.hurleyFree)S.friend=clamp(S.friend+1,0,100);
+ setTimeout(()=>{if(S.res.vida<=0||S.res.o2<=0){endGame('death');return;}startDay(S.day+1);},5600);}
+function finale(){hidePop();
+ let kind=S.friend>=70?'alien':S.friend>=40?'human':'meteor';
+ if(S.res.bat<8&&S.friend<55&&kind==='human')kind='meteor'; /* sinal fraco demais pro resgate humano */
+ narrPriority('Dia 30. Algo enorme se aproxima da nave, tapando as estrelas…','Narrador');
+ if(kind==='alien'){say('Hurley… essa nave é do seu povo? …É. É sim. Olha o tamanho disso!','happy');
+  setTimeout(()=>say('Povo Hurley! Jack vem junto! Jack amigo! Casa… dos dois!','happy','Hurley'),2600);}
+ else if(kind==='human'){say('Resgate humano! BASA, aqui é o Jack! …Um lugar só? Como assim, um lugar só?!','scared');
+  setTimeout(()=>say('Jack vai. Hurley fica. …Não. Hurley junto. Sempre junto.','sad','Hurley'),2600);}
+ else{say('Isso não é nave… é um meteoro. Hurley, corre!','scared');
+  setTimeout(()=>say(S.friend>=25?'Jack! Mão! Hurley ajuda!':'…Hurley vai. Jack… desculpa.','scared','Hurley'),2600);}
+ setTimeout(()=>endGame(kind),5200);}
+function endGame(kind){S.mode='end';hidePop();$('endOv').hidden=false;$('sleepBtn').disabled=true;
+ const sum='\n\n📋 Resumo da jornada — dias sobrevividos: '+S.day+' de 30'
+  +' · Amizade com Hurley: '+(S.metHurley?Math.round(S.friend)+'%':'nunca se conheceram')
+  +' · Escolhas feitas: '+S.choicesMade
+  +' · Tesouros inúteis guardados: '+S.funnyItems.length
+  +' · Estoque final: '+S.stock.agua+' garrafas, '+S.stock.comida+' rações, '+S.stock.remedio+' remédio(s).';
+ const T={
+  alien:['A NAVE DE HURLEY','O povo do Hurley veio buscá-lo — e ele se recusou a entrar sem você. Jack, o cowboy astronauta, embarca numa nave que não é humana, com o melhor amigo que já teve, rumo a um céu novo. Em algum lugar lá embaixo, a Terra continua azul. Um dia, quem sabe, ele volta pra contar.'],
+  human:['RESGATE','A nave de resgate só tinha um lugar. Jack olhou pro Hurley, o Hurley olhou pra Jack — e os dois se apertaram no mesmo assento, rindo e chorando, enquanto a cápsula subia. A BASA nunca entendeu o relatório. Jack nunca ligou. Voltaram os dois.'],
+  meteor:['METEORO','O meteoro atingiu os módulos que sobraram. '+(S.friend>=25
+    ?'No último segundo, uma mãozinha puxou Jack pra cápsula de fuga. Sobreviveram os dois, à deriva, dividindo a última garrafa — esperando o próximo sinal, juntos.'
+    :'Hurley escapou sozinho na cápsula dele. Jack '+(S.flags.pod?'se lançou na cápsula de fuga e ficou à deriva, olhando a nave partir sem ele.':'ficou nos destroços, olhando a cápsula dele sumir entre as estrelas.')+' Algumas amizades precisam de mais cuidado do que ele soube dar.')],
+  death:['A DERIVA','Os recursos — ou o corpo — acabaram no dia '+S.day+', antes do resgate. '+(S.hurleyFree?'Hurley ficou ao lado dele até o fim, repetindo a palavra que aprendeu: “amigo”.':'A nave continua girando em silêncio, com o Monza 86 na prateleira.')+' Tente de novo: beba e coma antes da barrinha zerar, guarde estoque e cuide de quem tá do seu lado.']};
+ const t=T[kind]||T.death;
+ $('endTitle').innerHTML=t[0];
+ $('endText').textContent=t[1]+sum;
+ narr('Fim da jornada no dia '+S.day+'. Amizade com Hurley: '+(S.metHurley?Math.round(S.friend)+'%':'—')+'.');}
+/* ---------- entrada ---------- */
+function canvasPos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+function crateAt(p){return visibleCrates().find(c=>Math.abs(c.x-p.x)<40&&Math.abs(c.y-p.y)<36)||null;}
+function lockedAt(p){return LOCKED.find(c=>Math.hypot(c.x-p.x,c.y-p.y)<c.r)||null;}
+cv.addEventListener('pointermove',e=>{const p=canvasPos(e);
+ const crate=crateAt(p),locked=lockedAt(p);
+ if(crate)S.hover={x:crate.x,y:crate.y,kind:'crate'};
+ else if(locked)S.hover={x:locked.x,y:locked.y,kind:'locked'};
+ else{const st=STATIONS.find(s=>Math.abs(s.x-p.x)<58&&p.y>300&&p.y<FLOOR+30);
+  S.hover=st?{x:st.x,y:FLOOR,kind:'station'}:null;}
+ cv.style.cursor=S.hover?'pointer':'default';});
+cv.addEventListener('click',e=>{ensureAudio();if(S.mode!=='play'||S.lock)return;const p=canvasPos(e);
+ const crate=crateAt(p);if(crate){collectCrate(crate);return;}
+ if(lockedAt(p)){lockedClick();return;}
+ if(S.busy)return;
+ const st=STATIONS.find(s=>Math.abs(s.x-p.x)<58&&p.y>280&&p.y<FLOOR+40);
+ if(st&&(st.id==='agua'||st.id==='comida')&&!(S.day===1&&!S.inv[st.id]))consumePop(st.id);
+ else if(st){hidePop();goToStation(st.id);}
+ else{S.tx=clamp(p.x,110,1170);S.pending=null;}});
+$('sleepBtn').onclick=()=>{ensureAudio();sleep();};
+$('invBtn').onclick=()=>{ensureAudio();openInventory();};
+$('invClose').onclick=closeInventory;
+$('invPanel').addEventListener('click',e=>{if(e.target.id==='invPanel')closeInventory();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('invPanel').hidden)closeInventory();hidePop();}});
+$('soundBtn').onclick=()=>{ensureAudio();S.muted=!S.muted;applyVolumes();
+ $('soundBtn').textContent=S.muted?'🔇 Som':'🔊 Som';};
+$('volSfx').addEventListener('input',e=>{S.volSfx=e.target.value/100;if(S.volSfx>0&&S.muted){S.muted=false;$('soundBtn').textContent='🔊 Som';}ensureAudio();});
+$('volMusic').addEventListener('input',e=>{S.volMusic=e.target.value/100;if(S.volMusic>0&&S.muted){S.muted=false;$('soundBtn').textContent='🔊 Som';}ensureAudio();});
+$('restartBtn').onclick=()=>location.reload();
+$('againBtn').onclick=()=>location.reload();
+$('skipBtn').onclick=()=>{if(S.mode==='cut')finishCut();else if(S.mode==='scene')finishScene();};
+$('startBtn').onclick=()=>{ensureAudio();$('titleOv').hidden=true;S.mode='cut';S.cutT=0;$('skipBtn').hidden=false;
+ objective('assista à cutscene — ou aperte Pular cutscene.');
+ narr('Cutscene de abertura — a nave da BASA sai da Terra com quatro tripulantes, rumo à estação.');
+ setTimeout(()=>{if(S.mode==='cut')narr('A estação da BASA, em órbita. Eles acoplam e se alocam nos módulos.');},4300);
+ setTimeout(()=>{if(S.mode==='cut')say('Bora, gurizada! Casa nova, vista pra Terra e tudo!','happy');},8300);
+ setTimeout(()=>{if(S.mode==='cut')narr('[risadas… depois, um alarme]','Tripulação');},10400);
+ setTimeout(()=>{if(S.mode==='cut')narr('Um asteroide. Direto na estação.','Narrador');},11200);
+ setTimeout(()=>{if(S.mode==='cut')explosionSfx();},12400);
+ setTimeout(()=>{if(S.mode==='cut')narr('[silêncio. Só destroços girando devagar]');},14500);};
+function explosionSfx(){noise(2.2,.5,'lowpass',900);tone(55,AC?AC.currentTime:0,2,'sine',.4,32);}
+function finishCut(){$('skipBtn').hidden=true;S.x=640;S.tx=640;startDay(1);}
+/* ---------- desenho ---------- */
+const STARS=Array.from({length:260},(_,i)=>({x:(i*137.508)%W,y:(i*89.31)%H,r:.5+(i%4)*.45,tw:i*1.37,c:['#ffffff','#cfe4ff','#ffe9c4','#a8f0ff'][i%4]}));
+const NEB=[{x:180,y:120,r:340,c:'88,60,180'},{x:1080,y:90,r:380,c:'20,110,160'},{x:700,y:640,r:420,c:'150,50,120'},{x:1240,y:520,r:300,c:'30,80,190'}];
+const DUST=Array.from({length:42},(_,i)=>({x:90+(i*97.3)%1100,y:220+(i*61.7)%330,s:.6+(i%3)*.5,p:i*2.1}));
+function srand(i){const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,7);}
+function ell(x,y,rx,ry){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);}
+function lg(x0,y0,x1,y1,stops){const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(s=>g.addColorStop(s[0],s[1]));return g;}
+function rg(x,y,r,stops){const g=ctx.createRadialGradient(x,y,0,x,y,r);stops.forEach(s=>g.addColorStop(s[0],s[1]));return g;}
+function txt(s,x,y,size,color,weight,align){ctx.save();ctx.font=(weight||600)+' '+size+'px Saira, sans-serif';
+ ctx.textAlign=align||'center';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=5;ctx.shadowOffsetY=1.5;
+ ctx.fillStyle=color||'#eef2ff';ctx.fillText(s,x,y);ctx.restore();}
+function plate(x,y,w,h,label,fg,bg){ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+ ctx.fillStyle=bg||'#0d1730e8';rr(x-w/2,y-h/2,w,h,6);ctx.fill();ctx.restore();
+ ctx.strokeStyle='#7e93c488';ctx.lineWidth=1.2;rr(x-w/2,y-h/2,w,h,6);ctx.stroke();
+ txt(label,x,y+5,14,fg||'#dbe7ff',700);}
+function metal(x,y,w,h,r,c1,c2){ctx.fillStyle=lg(x,y,x,y+h,[[0,c1],[.45,c2],[1,c1]]);rr(x,y,w,h,r);ctx.fill();
+ ctx.strokeStyle='rgba(190,214,255,.35)';ctx.lineWidth=1.4;rr(x,y,w,h,r);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+r,y+1.5);ctx.lineTo(x+w-r,y+1.5);ctx.stroke();}
+function rivets(x,y,w,h,n){ctx.fillStyle='rgba(200,220,255,.55)';
+ for(let i=0;i<n;i++){const px=x+(w/(n-1||1))*i;circ(px,y,2.1);ctx.fill();circ(px,y+h,2.1);ctx.fill();}}
+function shadowEll(x,y,rx,alpha){ctx.save();ctx.fillStyle='rgba(0,0,0,'+(alpha||.38)+')';
+ ctx.filter='blur(3px)';ell(x,y,rx,rx*.16);ctx.fill();ctx.restore();}
+function vignette(strength){ctx.fillStyle=rg(640,360,820,[[.55,'rgba(0,0,0,0)'],[1,'rgba(0,0,5,'+(strength||.5)+')']]);
+ ctx.fillRect(0,0,W,H);}
+function spaceBg(t){ctx.fillStyle=lg(0,0,0,H,[[0,'#060a24'],[.45,'#0a1233'],[.78,'#070d26'],[1,'#03040f']]);
+ ctx.fillRect(0,0,W,H);
+ for(const n of NEB){ctx.fillStyle=rg(n.x,n.y,n.r,[[0,'rgba('+n.c+',.20)'],[.6,'rgba('+n.c+',.07)'],[1,'rgba('+n.c+',0)']]);
+  circ(n.x,n.y,n.r);ctx.fill();}
+ for(const s of STARS){const a=.35+.55*Math.abs(Math.sin(t*1.3+s.tw));
+  ctx.globalAlpha=a;ctx.fillStyle=s.c;circ(s.x,s.y,s.r);ctx.fill();
+  if(s.r>1.7){ctx.globalAlpha=a*.55;ctx.strokeStyle=s.c;ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(s.x-6,s.y);ctx.lineTo(s.x+6,s.y);ctx.moveTo(s.x,s.y-6);ctx.lineTo(s.x,s.y+6);ctx.stroke();}}
+ ctx.globalAlpha=1;}
+function moon(x,y,r){ctx.save();ctx.shadowColor='#cdd9ff';ctx.shadowBlur=r*.55;
+ ctx.fillStyle=rg(x-r*.4,y-r*.4,r*1.25,[[0,'#ffffff'],[.55,'#e6eaf4'],[1,'#9aa6bf']]);circ(x,y,r);ctx.fill();ctx.restore();
+ ctx.save();circ(x,y,r);ctx.clip();
+ [[-.32,-.18,.17],[.24,.3,.21],[.06,-.44,.12],[-.46,.34,.11],[.44,-.28,.1],[-.08,.08,.08]].forEach((c,i)=>{
+  ctx.fillStyle='rgba(90,104,135,.30)';circ(x+c[0]*r,y+c[1]*r,c[2]*r);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.arc(x+c[0]*r,y+c[1]*r,c[2]*r,Math.PI*1.05,Math.PI*1.75);ctx.stroke();});
+ ctx.fillStyle=lg(x-r,y,x+r,y,[[.45,'rgba(10,16,40,0)'],[1,'rgba(10,16,40,.42)']]);ctx.fillRect(x-r,y-r,r*2,r*2);
+ ctx.restore();}
+function earth(x,y,r){ctx.save();ctx.shadowColor='#57a8ff';ctx.shadowBlur=r*.8;
+ ctx.fillStyle=rg(x-r*.45,y-r*.45,r*1.3,[[0,'#bfe6ff'],[.35,'#4da3ff'],[.75,'#1d5fd6'],[1,'#0b2f7a']]);
+ circ(x,y,r);ctx.fill();ctx.restore();
+ ctx.save();circ(x,y,r);ctx.clip();
+ ctx.fillStyle='#3fae6a';
+ [[-.45,-.3,.42,.3],[.18,-.48,.5,.34],[.42,.18,.4,.46],[-.25,.38,.46,.34],[.05,.02,.3,.24]].forEach(c=>{
+  ell(x+c[0]*r,y+c[1]*r,c[2]*r,c[3]*r);ctx.fill();});
+ ctx.fillStyle='#d9c27a';ell(x-.32*r,y-.34*r,.3*r,.18*r);ctx.fill();ell(x+.36*r,y+.3*r,.24*r,.3*r);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineCap='round';
+ for(let i=0;i<5;i++){ctx.lineWidth=r*(.055+(i%3)*.02);ctx.beginPath();
+  const yy=y-r*.58+i*r*.27,x0=x-r*(.72-(i%2)*.34);
+  ctx.moveTo(x0,yy);
+  ctx.bezierCurveTo(x0+r*.34,yy-r*.13,x0+r*.62,yy+r*.1,x0+r*.94,yy-r*.04);ctx.stroke();}
+ ctx.fillStyle=lg(x-r,y,x+r,y,[[.5,'rgba(2,6,26,0)'],[1,'rgba(2,6,26,.5)']]);ctx.fillRect(x-r,y-r,r*2,r*2);
+ ctx.restore();
+ ctx.strokeStyle='rgba(140,210,255,.8)';ctx.lineWidth=Math.max(1.6,r*.045);circ(x,y,r+1.5);ctx.stroke();}
+function drawWindow(t){const x=205,y=332,r=92;
+ shadowEll(x,FLOOR+16,86,.3);
+ ctx.save();rr(x-r,y-r,r*2,r*2,44);ctx.clip();
+ ctx.fillStyle=lg(0,y-r,0,y+r,[[0,'#03051a'],[.6,'#0a1740'],[1,'#13265c']]);ctx.fillRect(x-r,y-r,r*2,r*2);
+ for(let i=0;i<70;i++){ctx.globalAlpha=.4+.6*srand(i*3);ctx.fillStyle='#fff';
+  circ(x-r+srand(i*7)*r*2,y-r+srand(i*13)*r*2,srand(i*5)*1.5+.5);ctx.fill();}
+ ctx.globalAlpha=1;
+ moon(x+34,y-34,40);earth(x-50,y+52,17);
+ if(S.bikeT>0){const p=1-S.bikeT/3.2,bx=x-78+p*162,by=y-64-Math.sin(p*Math.PI)*18;
+  ctx.save();ctx.strokeStyle='#060a1c';ctx.fillStyle='#060a1c';ctx.lineWidth=3.4;ctx.lineCap='round';
+  circ(bx-12,by+9,7.5);ctx.stroke();circ(bx+14,by+9,7.5);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bx-12,by+9);ctx.lineTo(bx-1,by-5);ctx.lineTo(bx+14,by+9);
+  ctx.moveTo(bx-1,by-5);ctx.lineTo(bx+5,by-17);ctx.moveTo(bx-12,by+9);ctx.lineTo(bx+4,by+9);ctx.stroke();
+  circ(bx+8,by-23,5.5);ctx.fill();ell(bx+2,by-15,10,5.5);ctx.fill();
+  ctx.beginPath();ctx.moveTo(bx+2,by-13);ctx.lineTo(bx-3,by+2);ctx.stroke();ctx.restore();}
+ if(S.eggT>0){const p=1-S.eggT/5.6,sx=x-r-100+p*(r*2+200),sy=y+8+Math.sin(p*6)*4;
+  ctx.save();ctx.shadowColor='rgba(120,180,255,.7)';ctx.shadowBlur=26;
+  ctx.fillStyle=lg(sx,sy-30,sx,sy+34,[[0,'#3d4f7d'],[.5,'#161f3d'],[1,'#05070f']]);
+  ell(sx,sy,92,31);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(143,216,255,.28)';ctx.beginPath();ctx.ellipse(sx,sy-19,46,25,0,Math.PI,0);ctx.fill();
+  ctx.strokeStyle='rgba(190,230,255,.65)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.ellipse(sx,sy-19,46,25,0,Math.PI,0);ctx.stroke();
+  /* figura de preto, capuz, espada vermelha brilhante */
+  ctx.fillStyle='#04050a';ctx.beginPath();ctx.moveTo(sx-14,sy-4);
+  ctx.quadraticCurveTo(sx-18,sy-48,sx,sy-55);ctx.quadraticCurveTo(sx+18,sy-48,sx+14,sy-4);ctx.closePath();ctx.fill();
+  circ(sx,sy-44,9.5);ctx.fillStyle='#0b0e18';ctx.fill();
+  ctx.save();ctx.shadowColor='#ff2a2a';ctx.shadowBlur=22;ctx.strokeStyle='#ff5040';ctx.lineWidth=4.5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(sx+15,sy-24);ctx.lineTo(sx+15,sy-70);ctx.stroke();
+  ctx.strokeStyle='#ffd9d4';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(sx+15,sy-27);ctx.lineTo(sx+15,sy-68);ctx.stroke();ctx.restore();
+  for(let i=0;i<6;i++){const on=Math.sin(t*7-i*1.4)>0;
+   ctx.fillStyle=on?'#ffd9a8':'#7a5a34';circ(sx-62+i*25,sy+17,3.6);ctx.fill();}}
+ /* reflexo do vidro */
+ ctx.fillStyle='rgba(200,230,255,.10)';ctx.beginPath();
+ ctx.moveTo(x-r+16,y+r);ctx.lineTo(x-8,y-r);ctx.lineTo(x+34,y-r);ctx.lineTo(x-r+58,y+r);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(200,230,255,.07)';ctx.beginPath();
+ ctx.moveTo(x+44,y+r);ctx.lineTo(x+r-14,y-r+30);ctx.lineTo(x+r,y-r+52);ctx.lineTo(x+72,y+r);ctx.closePath();ctx.fill();
+ ctx.restore();
+ ctx.strokeStyle=lg(x-r,y-r,x+r,y+r,[[0,'#a9bde0'],[.5,'#54688f'],[1,'#2c3c66']]);ctx.lineWidth=12;
+ rr(x-r,y-r,r*2,r*2,44);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;rr(x-r+7,y-r+7,r*2-14,r*2-14,38);ctx.stroke();
+ ctx.fillStyle='#c8d7f2';[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]].forEach(p=>{
+  circ(x+p[0]*(r-2),y+p[1]*(r-2),3.4);ctx.fill();});
+ plate(x,y+r+27,104,25,'JANELA');}
+function label(x,y,text){ctx.font='700 16px Saira, sans-serif';const w=ctx.measureText(text).width+30;
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;
+ ctx.fillStyle='#0a1428f2';rr(x-w/2,y-18,w,36,18);ctx.fill();ctx.restore();
+ ctx.strokeStyle='#57d7ff';ctx.lineWidth=1.8;rr(x-w/2,y-18,w,36,18);ctx.stroke();
+ txt(text,x,y+6,16,'#ffffff',700);}
+function marker(x,y,t,alert){const bob=Math.sin(t*4)*7,pulse=.5+.5*Math.sin(t*4);
+ ctx.strokeStyle=(alert?'rgba(255,90,78,':'rgba(255,179,71,')+(.45+.45*pulse)+')';ctx.lineWidth=3;
+ ctx.beginPath();ctx.ellipse(x,FLOOR+14,34+pulse*10,9+pulse*3,0,0,7);ctx.stroke();
+ ctx.save();ctx.shadowColor=alert?'#ff5a4e':'#ffb347';ctx.shadowBlur=18;
+ ctx.fillStyle=alert?'#ff5a4e':'#ffb347';ctx.strokeStyle='#fff3d6';ctx.lineWidth=2.5;ctx.beginPath();
+ ctx.moveTo(x,y+bob);ctx.lineTo(x-17,y-30+bob);ctx.lineTo(x+17,y-30+bob);ctx.closePath();ctx.fill();ctx.stroke();
+ circ(x,y-46+bob,7);ctx.fill();ctx.stroke();ctx.restore();
+ txt('!',x,y-41+bob,13,alert?'#ffffff':'#231300',800);}
+function astronaut(x,feetY,scale,dir,walkPh,opts){opts=opts||{};
+ ctx.save();ctx.translate(x,feetY);ctx.scale(dir*scale,scale);
+ const suit=opts.suit||'#eef1f6',trim=opts.trim||'#f2792f',skin=opts.skin||'#e8b08a',hair=opts.hair||'#4a3220';
+ const swing=opts.walking?Math.sin(walkPh)*17:0;
+ const bob=opts.walking?Math.abs(Math.sin(walkPh))*4.5:Math.sin(S.time*1.7+x*.01)*1.7;
+ /* sombra no chão */
+ ctx.fillStyle='rgba(0,0,0,.42)';ctx.filter='blur(3px)';ell(2,3,44,8);ctx.fill();ctx.filter='none';
+ ctx.translate(0,-bob);
+ ctx.lineCap='round';ctx.lineJoin='round';
+ /* mochila de suporte de vida com tanques e antena */
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=10;ctx.shadowOffsetX=-4;
+ ctx.fillStyle=lg(-42,0,-8,0,[[0,'#8d9cb6'],[.5,'#d5dcea'],[1,'#a7b4c9']]);rr(-42,-136,32,86,11);ctx.fill();ctx.restore();
+ ctx.strokeStyle='rgba(70,88,120,.6)';ctx.lineWidth=1.4;rr(-42,-136,32,86,11);ctx.stroke();
+ [-36,-22].forEach(tx=>{ctx.fillStyle=lg(tx,0,tx+11,0,[[0,'#7fa8c9'],[.5,'#e8f6ff'],[1,'#5d87ad']]);
+  rr(tx,-128,11,58,5.5);ctx.fill();});
+ ctx.fillStyle=trim;ctx.fillRect(-42,-78,32,8);
+ ctx.fillStyle='#33415e';rr(-38,-66,24,12,3);ctx.fill();
+ ctx.strokeStyle='#93a7c6';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-34,-136);ctx.lineTo(-44,-168);ctx.stroke();
+ ctx.fillStyle=Math.sin(S.time*5+x)>.2?'#ff5a4e':'#7a2a24';circ(-44,-170,3.4);ctx.fill();
+ /* mangueira da mochila até o peito */
+ ctx.strokeStyle='#3c4a66';ctx.lineWidth=6.5;ctx.beginPath();
+ ctx.moveTo(-12,-122);ctx.bezierCurveTo(2,-140,16,-136,18,-118);ctx.stroke();
+ ctx.strokeStyle='rgba(200,225,255,.5)';ctx.lineWidth=1.8;ctx.beginPath();
+ ctx.moveTo(-12,-124);ctx.bezierCurveTo(2,-142,16,-138,18,-120);ctx.stroke();
+ /* pernas do traje, com joelheiras e botas */
+ [[-12,swing],[12,-swing]].forEach(L=>{const hip=L[0],sw=L[1];
+  const kneeX=hip+sw*.5,kneeY=-40,footX=hip+sw,footY=-9;
+  ctx.strokeStyle='rgba(60,74,100,.55)';ctx.lineWidth=21;
+  ctx.beginPath();ctx.moveTo(hip,-74);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
+  ctx.strokeStyle=lg(hip-12,0,hip+14,0,[[0,'#c3cede'],[.5,suit],[1,'#aebbd2']]);ctx.lineWidth=18;
+  ctx.beginPath();ctx.moveTo(hip,-74);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(hip-4,-72);ctx.lineTo(kneeX-4,kneeY+2);ctx.stroke();
+  ctx.fillStyle=trim;ell(kneeX,kneeY,9,11);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ell(kneeX-3,kneeY-4,3.4,4.6);ctx.fill();
+  ctx.strokeStyle=trim;ctx.lineWidth=5;ctx.beginPath();
+  ctx.moveTo(footX-7,-24);ctx.lineTo(footX+7,-20);ctx.stroke();
+  /* bota */
+  ctx.fillStyle=lg(footX-8,-16,footX+20,0,[[0,'#4a5872'],[1,'#232e44']]);
+  rr(footX-8,-15,30,13,5);ctx.fill();
+  ctx.fillStyle='#141c2e';rr(footX-9,-5,32,5,2.5);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.28)';rr(footX+8,-14,12,4,2);ctx.fill();});
+ /* torso volumoso com sombreamento */
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=12;ctx.shadowOffsetX=3;
+ ctx.fillStyle=lg(-30,0,34,0,[[0,'#b9c6da'],[.38,suit],[.72,'#dbe3ef'],[1,'#93a5bf']]);
+ ctx.beginPath();ctx.moveTo(-26,-142);ctx.quadraticCurveTo(2,-150,28,-140);
+ ctx.quadraticCurveTo(34,-104,27,-72);ctx.quadraticCurveTo(0,-64,-25,-72);
+ ctx.quadraticCurveTo(-32,-106,-26,-142);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.strokeStyle='rgba(80,98,130,.45)';ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.moveTo(-26,-142);ctx.quadraticCurveTo(2,-150,28,-140);
+ ctx.quadraticCurveTo(34,-104,27,-72);ctx.quadraticCurveTo(0,-64,-25,-72);
+ ctx.quadraticCurveTo(-32,-106,-26,-142);ctx.closePath();ctx.stroke();
+ /* costuras e cinto */
+ ctx.strokeStyle='rgba(90,108,140,.5)';ctx.lineWidth=1.3;ctx.setLineDash([4,3]);
+ ctx.beginPath();ctx.moveTo(-24,-96);ctx.quadraticCurveTo(1,-90,27,-96);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#33415e';ctx.fillRect(-26,-80,54,9);
+ ctx.fillStyle='#c8d4e8';rr(-4,-79,13,7,2);ctx.fill();
+ ctx.fillStyle=trim;ctx.fillRect(-27,-106,56,6);
+ /* unidade de controle no peito */
+ ctx.fillStyle=lg(2,-136,30,-100,[[0,'#31456e'],[1,'#16233f']]);rr(3,-135,26,37,6);ctx.fill();
+ ctx.strokeStyle='rgba(160,195,255,.5)';ctx.lineWidth=1.2;rr(3,-135,26,37,6);ctx.stroke();
+ ctx.fillStyle='#06283d';rr(6,-132,20,13,3);ctx.fill();
+ ctx.strokeStyle='#57d7ff';ctx.lineWidth=1.6;ctx.beginPath();
+ for(let i=0;i<=10;i++){const px=7.5+i*1.75,py=-125.5+Math.sin(i*1.7+S.time*6)*3.2;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+ ['#57d7ff','#6fe3a5','#ffb347','#ff6b6b'].forEach((c,i)=>{
+  ctx.fillStyle=c;circ(10+(i%2)*12,-112+Math.floor(i/2)*9,3.1);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.7)';circ(9+(i%2)*12,-113+Math.floor(i/2)*9,1.1);ctx.fill();});
+ /* braços segmentados */
+ const armSwing=opts.walking?-swing*.72:Math.sin(S.time*1.7+x*.01)*3;
+ function arm(shX,shY,elX,elY,haX,haY){
+  ctx.strokeStyle='rgba(60,74,100,.55)';ctx.lineWidth=18;
+  ctx.beginPath();ctx.moveTo(shX,shY);ctx.lineTo(elX,elY);ctx.lineTo(haX,haY);ctx.stroke();
+  ctx.strokeStyle=lg(shX-10,0,shX+12,0,[[0,'#c3cede'],[.5,suit],[1,'#aebbd2']]);ctx.lineWidth=15.5;
+  ctx.beginPath();ctx.moveTo(shX,shY);ctx.lineTo(elX,elY);ctx.lineTo(haX,haY);ctx.stroke();
+  ctx.fillStyle=trim;circ(elX,elY,7.6);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';circ(elX-2.4,elY-2.6,2.6);ctx.fill();
+  ctx.strokeStyle=trim;ctx.lineWidth=4.4;ctx.beginPath();
+  ctx.moveTo(haX-5,haY-7);ctx.lineTo(haX+5,haY-4);ctx.stroke();
+  /* luva */
+  ctx.fillStyle=lg(haX-9,haY-9,haX+10,haY+10,[[0,'#f4f7fc'],[1,'#b6c2d6']]);circ(haX,haY,9.4);ctx.fill();
+  ctx.strokeStyle='rgba(90,108,140,.6)';ctx.lineWidth=1.3;
+  ctx.beginPath();ctx.moveTo(haX+2,haY-7);ctx.quadraticCurveTo(haX+8,haY,haX+3,haY+7);ctx.stroke();}
+ arm(-23,-132,-36,-98,-31+armSwing*.5,-64);
+ if(opts.reach)arm(25,-132,47,-114,60,-134);
+ else arm(25,-132,37,-98,33-armSwing*.5,-64);
+ /* ombreiras */
+ [[-24,-134],[26,-134]].forEach(p=>{ctx.fillStyle=lg(p[0]-11,p[1]-10,p[0]+12,p[1]+10,[[0,'#ffffff'],[1,'#a9b8cf']]);
+  ell(p[0],p[1],12.5,10.5);ctx.fill();ctx.fillStyle=trim;ell(p[0],p[1]+5,11,4);ctx.fill();});
+ /* patch BASA + nome */
+ ctx.fillStyle='#1d4ed8';rr(-24,-134,24,15,3.5);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1;rr(-24,-134,24,15,3.5);ctx.stroke();
+ const suitTxt=(s,cx,cy,size,color)=>{ctx.save();
+  if(dir<0){ctx.translate(cx*2,0);ctx.scale(-1,1);}
+  txt(s,cx,cy,size,color,800);ctx.restore();};
+ suitTxt('BASA',-12,-123.5,9.5,'#ffffff');
+ if(opts.name){ctx.fillStyle='#f2f5fb';rr(-24,-116,24,11,2.5);ctx.fill();
+  suitTxt(opts.name,-12,-107.5,8.5,'#1c2c50');}
+ /* anel do capacete (capacete guardado: nave pressurizada) */
+ ctx.fillStyle=lg(-22,-152,24,-138,[[0,'#7e90b0'],[.5,'#e2eaf6'],[1,'#66799c']]);
+ ell(1,-144,22,9.5);ctx.fill();
+ ctx.strokeStyle='rgba(60,76,106,.7)';ctx.lineWidth=1.4;ell(1,-144,22,9.5);ctx.stroke();
+ ctx.fillStyle='#33415e';rr(14,-148,9,7,2);ctx.fill();
+ /* cabeça */
+ ctx.fillStyle=lg(-16,-186,22,-146,[[0,skin],[1,'#c98a5e']]);circ(2,-164,19.5);ctx.fill();
+ ctx.fillStyle='rgba(160,95,55,.35)';ell(13,-156,7,10);ctx.fill(); /* sombra da bochecha */
+ circ(-13,-163,5);ctx.fillStyle=skin;ctx.fill(); /* orelha */
+ ctx.strokeStyle='rgba(150,90,50,.7)';ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.arc(-13,-163,2.6,-1.2,1.4);ctx.stroke();
+ /* cabelo varrido com brilho */
+ ctx.fillStyle=hair;ctx.beginPath();
+ ctx.moveTo(-17,-166);ctx.quadraticCurveTo(-19,-188,2,-188);
+ ctx.quadraticCurveTo(21,-188,20,-170);ctx.quadraticCurveTo(14,-179,4,-178);
+ ctx.quadraticCurveTo(-9,-177,-13,-168);ctx.quadraticCurveTo(-16,-163,-17,-166);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(255,220,180,.4)';ctx.lineWidth=2.2;
+ ctx.beginPath();ctx.moveTo(-11,-182);ctx.quadraticCurveTo(2,-187,13,-181);ctx.stroke();
+ /* barba */
+ ctx.fillStyle=hair;ctx.beginPath();
+ ctx.moveTo(-12,-152);ctx.quadraticCurveTo(2,-140,16,-151);
+ ctx.quadraticCurveTo(15,-143,7,-141.5);ctx.quadraticCurveTo(-4,-140.5,-10,-146);
+ ctx.quadraticCurveTo(-13,-149,-12,-152);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(255,220,180,.28)';ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.moveTo(-4,-146);ctx.quadraticCurveTo(4,-143,11,-147);ctx.stroke();
+ /* olho, sobrancelha, nariz, boca */
+ ctx.strokeStyle='#2c1c10';ctx.lineWidth=2.6;
+ ctx.beginPath();ctx.moveTo(7,-171);ctx.quadraticCurveTo(12,-173,16,-171);ctx.stroke();
+ ctx.fillStyle='#fff';ell(12,-165.5,3.6,2.8);ctx.fill();
+ ctx.fillStyle='#241610';circ(13.2,-165.5,1.9);ctx.fill();
+ ctx.fillStyle='#fff';circ(13.9,-166.3,.7);ctx.fill();
+ ctx.strokeStyle='rgba(150,90,50,.85)';ctx.lineWidth=1.8;
+ ctx.beginPath();ctx.moveTo(19,-163);ctx.quadraticCurveTo(22,-158,18.5,-156);ctx.stroke();
+ ctx.strokeStyle='#7a4630';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(9,-150.5);ctx.quadraticCurveTo(13,-149,16.5,-150.5);ctx.stroke();
+ /* headset com microfone */
+ ctx.strokeStyle='#26314d';ctx.lineWidth=3.4;
+ ctx.beginPath();ctx.arc(1,-166,20.5,Math.PI*1.08,Math.PI*1.72);ctx.stroke();
+ ctx.fillStyle='#26314d';rr(-19,-170,8,13,3.5);ctx.fill();
+ ctx.fillStyle='#57d7ff';circ(-15,-163.5,1.8);ctx.fill();
+ ctx.strokeStyle='#26314d';ctx.lineWidth=2.2;
+ ctx.beginPath();ctx.moveTo(-15,-157);ctx.quadraticCurveTo(-4,-148,7,-149);ctx.stroke();
+ ctx.fillStyle='#101a30';ell(9,-149,3.6,2.6);ctx.fill();
+ /* luz de contorno fria nas costas, quente na frente */
+ ctx.strokeStyle='rgba(120,220,255,.5)';ctx.lineWidth=2.6;
+ ctx.beginPath();ctx.moveTo(-29,-138);ctx.quadraticCurveTo(-34,-104,-27,-76);ctx.stroke();
+ ctx.strokeStyle='rgba(255,190,120,.45)';
+ ctx.beginPath();ctx.moveTo(29,-136);ctx.quadraticCurveTo(34,-104,27,-78);ctx.stroke();
+ ctx.restore();}
+function gauge(x,y,r,val,color){ctx.fillStyle='#0d1730';circ(x,y,r);ctx.fill();
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=2;circ(x,y,r);ctx.stroke();
+ for(let i=0;i<=4;i++){const a=Math.PI*.75+i*Math.PI*1.5/4;
+  ctx.strokeStyle=i===4?'#ff6b6b':'#c6d4f5';ctx.lineWidth=1.6;ctx.beginPath();
+  ctx.moveTo(x+Math.cos(a)*(r-4),y+Math.sin(a)*(r-4));ctx.lineTo(x+Math.cos(a)*(r-1.5),y+Math.sin(a)*(r-1.5));ctx.stroke();}
+ const a=Math.PI*.75+clamp(val,0,100)/100*Math.PI*1.5;
+ ctx.strokeStyle=color||'#ffb347';ctx.lineWidth=2.4;ctx.beginPath();
+ ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*(r-4.5),y+Math.sin(a)*(r-4.5));ctx.stroke();
+ ctx.fillStyle='#e8eefc';circ(x,y,2.2);ctx.fill();}
+function screenGraph(x,y,w,h,t,color){ctx.fillStyle='#04182b';rr(x,y,w,h,5);ctx.fill();
+ ctx.strokeStyle='rgba(87,215,255,.4)';ctx.lineWidth=1.2;rr(x,y,w,h,5);ctx.stroke();
+ ctx.strokeStyle='rgba(87,215,255,.16)';ctx.lineWidth=1;
+ for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(x,y+h*i/4);ctx.lineTo(x+w,y+h*i/4);ctx.stroke();}
+ ctx.strokeStyle=color||'#57d7ff';ctx.lineWidth=2;ctx.beginPath();
+ for(let i=0;i<=36;i++){const px=x+3+(w-6)*i/36;
+  const py=y+h/2+Math.sin(i*.62+t*4.4)*h*.26*Math.sin(i*.21+t*1.3);
+  i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+ ctx.fillStyle='rgba(160,230,255,.10)';rr(x+3,y+3,w*.4,h*.32,4);ctx.fill();}
+function closedCapsule(x,y,sc,rot,t){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sc,sc);
+ ctx.fillStyle='rgba(0,0,0,.45)';ell(4,30,62,10);ctx.fill();
+ ctx.fillStyle=lg(-62,-28,62,28,[[0,'#6d7fa3'],[.45,'#33456e'],[1,'#141f3c']]);
+ rr(-62,-27,124,54,26);ctx.fill();
+ ctx.strokeStyle='rgba(190,214,255,.5)';ctx.lineWidth=1.8;rr(-62,-27,124,54,26);ctx.stroke();
+ ctx.strokeStyle='rgba(20,30,55,.55)';ctx.lineWidth=2;
+ [-34,0,34].forEach(px=>{ctx.beginPath();ctx.moveTo(px,-25);ctx.lineTo(px,25);ctx.stroke();});
+ ctx.fillStyle='#f2792f';ctx.fillRect(-62,12,124,6);
+ txt('BASA',-30,6,14,'rgba(255,255,255,.85)',800);
+ /* janela escura com persiana: nada se vê lá dentro */
+ ctx.fillStyle='#05080f';circ(34,-4,13);ctx.fill();
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=2.6;circ(34,-4,13);ctx.stroke();
+ ctx.strokeStyle='rgba(140,165,205,.55)';ctx.lineWidth=2;
+ [-8,-3,2,7].forEach(dy=>{ctx.beginPath();ctx.moveTo(23,-4+dy);ctx.lineTo(45,-4+dy);ctx.stroke();});
+ ctx.strokeStyle='#7e93c4';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-56,-20);ctx.lineTo(-88,-42);ctx.stroke();
+ ctx.fillStyle='#2c4a8a';rr(-122,-56,38,25,3);ctx.fill();
+ ctx.strokeStyle='rgba(150,200,255,.6)';ctx.lineWidth=1.2;rr(-122,-56,38,25,3);ctx.stroke();
+ for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(-122+i*9.5,-56);ctx.lineTo(-122+i*9.5,-31);ctx.stroke();}
+ ctx.strokeStyle='rgba(160,185,225,.5)';ctx.lineWidth=2.4;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(48,22);ctx.quadraticCurveTo(72,36,58,52);ctx.stroke();
+ ctx.fillStyle='#8a6a3b';circ(54,16,3.2);ctx.fill();
+ ctx.restore();}
+
+/* Hurley: tartaruguinha espacial — casco em cúpula translúcido e perolado,
+   placas hexagonais com cristais verde-azulados luminosos (os "olhos" dele),
+   duas anteninhas, bracinhos curtos de dedinhos e perninhas gordinhas.
+   Baixinho e fofo: amigo, não monstro. Cristais pulsam com o humor dele —
+   forte/feliz ou assustado, fraquinho quando doente ou triste — e o
+   bracinho acena/gesticula quando ele fala. */
+function alien(x,feetY,scale,dir,t,opts){opts=opts||{};
+ ctx.save();ctx.translate(x,feetY);ctx.scale(dir*scale,scale);
+ const sick=!opts.mood&&S.hurleyFree&&S.day===23&&!S.flags.hurleyHealed;
+ const talking=!!(typeof subNow!=='undefined'&&subNow&&subNow.speaker==='Hurley');
+ const mood=opts.mood||(sick?'sick':talking?(subNow.emotion||'calm'):(S.friend>=60?'happy':'calm'));
+ const excited=mood==='happy'||mood==='scared'||talking;
+ const dim=mood==='sick'||mood==='sad';
+ const tremble=mood==='sick'?Math.sin(t*26)*1.6:mood==='scared'?Math.sin(t*18)*1.1:0;
+ const bob=Math.sin(t*(excited?2.6:1.7)+x*.02)*(excited?4.5:3);
+ ctx.translate(tremble,-bob);ctx.rotate(Math.sin(t*1.3+x*.01)*.025+(opts.swim?.06:0));
+ ctx.lineCap='round';ctx.lineJoin='round';
+ if(opts.shadow!==false){ctx.fillStyle='rgba(0,0,0,.34)';ctx.filter='blur(3px)';
+  ell(0,7+bob,58,9);ctx.fill();ctx.filter='none';}
+ const pearl=lg(-70,-118,74,-24,[[0,'#fdf8ec'],[.32,'#dff3e9'],[.58,'#bfe6dd'],[.82,'#d9e8f2'],[1,'#f0d9e2']]);
+ const limb=lg(-60,-46,70,0,[[0,'#eef7ee'],[.55,'#c4e4da'],[1,'#9fc9c4']]);
+ const limbFar=lg(-60,-46,70,0,[[0,'#cfe0dc'],[1,'#87acae']]);
+ /* perninhas curtas e gordinhas (as de trás, mais escuras; nadando, remam) */
+ function leg(lx,far,ph){const kick=opts.swim?Math.sin(t*5.2+ph)*7:Math.sin(t*1.7+ph)*1.6;
+  ctx.fillStyle=far?limbFar:limb;
+  ctx.beginPath();ctx.moveTo(lx-12,-42);
+  ctx.quadraticCurveTo(lx-15,-18,lx-11+kick,-6);
+  ctx.quadraticCurveTo(lx+kick,1,lx+13+kick,-4);
+  ctx.quadraticCurveTo(lx+15,-20,lx+11,-42);
+  ctx.quadraticCurveTo(lx,-48,lx-12,-42);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(80,130,130,.45)';ctx.lineWidth=1.6;ctx.stroke();
+  ctx.fillStyle=far?'#a8c6c2':'#d8efe4';ell(lx+3+kick,-4,15,5.6);ctx.fill();
+  ctx.strokeStyle='rgba(80,130,130,.5)';ctx.lineWidth=1.4;
+  [-6,1,8].forEach(dx=>{ctx.beginPath();ctx.moveTo(lx+dx+kick,-8);
+   ctx.lineTo(lx+dx+kick,-2.5);ctx.stroke();});}
+ leg(-56,true,2.4);leg(28,true,5.1);leg(-38,false,0);leg(48,false,3.4);
+ /* barriguinha macia aparecendo embaixo do casco */
+ ctx.fillStyle=lg(-52,-66,58,-14,[[0,'#f4fbf2'],[.6,'#cfeadd'],[1,'#a9d3c8']]);
+ ell(4,-40,54,27);ctx.fill();
+ ctx.strokeStyle='rgba(80,130,130,.35)';ctx.lineWidth=1.5;ell(4,-40,54,27);ctx.stroke();
+ ctx.strokeStyle='rgba(110,165,155,.4)';ctx.lineWidth=1.6;
+ [-24,-6,12,30].forEach((ax,i)=>{ctx.beginPath();
+  ctx.arc(ax,-34-Math.abs(i-1.5)*2,10,Math.PI*.18,Math.PI*.82);ctx.stroke();});
+ /* casco em cúpula */
+ function shellPath(){ctx.beginPath();
+  ctx.ellipse(0,-60,74,57,0,Math.PI,0);
+  ctx.quadraticCurveTo(38,-30,0,-31);
+  ctx.quadraticCurveTo(-40,-30,-74,-60);ctx.closePath();}
+ ctx.save();ctx.shadowColor='rgba(120,230,205,.35)';ctx.shadowBlur=18;
+ ctx.fillStyle=pearl;shellPath();ctx.fill();ctx.restore();
+ /* corpozinho translúcido dentro do casco */
+ ctx.save();shellPath();ctx.clip();
+ ctx.fillStyle='rgba(90,170,165,.20)';ell(6,-58,42,34);ctx.fill();
+ ctx.fillStyle='rgba(255,190,210,.16)';ell(-30,-88,34,20);ctx.fill();
+ ctx.fillStyle='rgba(150,210,255,.18)';ell(36,-92,30,18);ctx.fill();
+ /* placas hexagonais peroladas */
+ const plateCols=['rgba(190,240,220,.34)','rgba(255,224,232,.34)','rgba(196,228,255,.34)',
+  'rgba(255,243,205,.36)','rgba(205,245,235,.30)'];
+ let pi=0;
+ for(let row=0;row<5;row++)for(let col=0;col<6;col++){
+  const hx=-62+col*25+(row%2?12:0),hy=-104+row*19;
+  ctx.beginPath();
+  for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;
+   const px=hx+Math.cos(a)*15.5,py=hy+Math.sin(a)*15.5;
+   k?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.closePath();ctx.fillStyle=plateCols[pi++%plateCols.length];ctx.fill();
+  ctx.strokeStyle='rgba(84,150,148,.42)';ctx.lineWidth=1.7;ctx.stroke();}
+ /* brilho iridescente deslizando */
+ const sheen=Math.sin(t*.7)*16;
+ ctx.fillStyle='rgba(255,255,255,.13)';ctx.beginPath();
+ ctx.moveTo(-58+sheen,-116);ctx.lineTo(-16+sheen,-116);
+ ctx.lineTo(-46+sheen,-28);ctx.lineTo(-78+sheen,-28);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.5)';ell(-34,-98,26,11);ctx.fill();
+ ctx.restore();
+ ctx.strokeStyle='rgba(74,132,132,.6)';ctx.lineWidth=2.2;shellPath();ctx.stroke();
+ /* borda segmentada do casco */
+ ctx.strokeStyle='rgba(240,205,220,.85)';ctx.lineWidth=7;
+ ctx.beginPath();ctx.moveTo(-70,-58);ctx.quadraticCurveTo(0,-24,70,-58);ctx.stroke();
+ ctx.strokeStyle='rgba(84,150,148,.55)';ctx.lineWidth=2;
+ for(let i=0;i<=8;i++){const u=i/8,bx=lerp(-70,70,u);
+  const by=(1-u)*(1-u)*-58+2*(1-u)*u*-24+u*u*-58;
+  ctx.beginPath();ctx.moveTo(bx,by-4.5);ctx.lineTo(bx,by+4.5);ctx.stroke();}
+ /* cristais/olhos luminosos nas placas da frente — pulsam com o humor */
+ const pulse=dim?.30+.14*Math.sin(t*1.6)
+  :excited?.78+.30*Math.sin(t*5.4):.58+.26*Math.sin(t*2.3);
+ [[-40,-76,10.5],[2,-92,12.5],[42,-78,10.5],[-16,-54,9],[26,-52,9.5]].forEach((c,ci)=>{
+  const cp=clamp(pulse+.12*Math.sin(t*3+ci*1.7),.08,1.15),r=c[2]*(.92+cp*.16);
+  ctx.fillStyle=rg(c[0],c[1],r*2.7,[[0,'rgba(110,255,205,'+(.5*cp)+')'],
+   [1,'rgba(110,255,205,0)']]);
+  circ(c[0],c[1],r*2.7);ctx.fill();
+  ctx.save();ctx.shadowColor='rgba(46,230,168,'+cp+')';ctx.shadowBlur=15*cp;
+  ctx.fillStyle=lg(c[0],c[1]-r,c[0],c[1]+r,
+   [[0,'#eafff3'],[.42,'#63f2bc'],[.78,'#17b98a'],[1,'#087a63']]);
+  ctx.beginPath();ctx.moveTo(c[0],c[1]-r);ctx.lineTo(c[0]+r*.78,c[1]-r*.28);
+  ctx.lineTo(c[0]+r*.52,c[1]+r*.82);ctx.lineTo(c[0]-r*.52,c[1]+r*.82);
+  ctx.lineTo(c[0]-r*.78,c[1]-r*.28);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.strokeStyle='rgba(6,90,72,.65)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(c[0],c[1]-r);ctx.lineTo(c[0]+r*.78,c[1]-r*.28);
+  ctx.lineTo(c[0]+r*.52,c[1]+r*.82);ctx.lineTo(c[0]-r*.52,c[1]+r*.82);
+  ctx.lineTo(c[0]-r*.78,c[1]-r*.28);ctx.closePath();ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(c[0],c[1]-r);ctx.lineTo(c[0],c[1]+r*.82);
+  ctx.moveTo(c[0]-r*.78,c[1]-r*.28);ctx.lineTo(c[0]+r*.78,c[1]-r*.28);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,'+(.45+.5*cp)+')';
+  circ(c[0]-r*.24,c[1]-r*.38,r*.2);ctx.fill();
+  if(cp>.82){ctx.strokeStyle='rgba(210,255,235,'+(cp-.7)+')';ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.moveTo(c[0]-r*1.25,c[1]);ctx.lineTo(c[0]+r*1.25,c[1]);
+   ctx.moveTo(c[0],c[1]-r*1.25);ctx.lineTo(c[0],c[1]+r*1.25);ctx.stroke();}});
+ /* bochechinhas rosadas */
+ ctx.fillStyle='rgba(255,150,170,'+(dim?.16:.34)+')';
+ ell(-56,-48,8,4.6);ctx.fill();ell(58,-48,8,4.6);ctx.fill();
+ /* anteninhas finas com pontinhas luminosas (murcham quando ele tá mal) */
+ const droop=dim?9:0;
+ [[-15,-112,-1],[15,-114,1]].forEach((a,ai)=>{
+  const wig=Math.sin(t*(excited?4.6:2.4)+ai*2.1)*(excited?5:3);
+  const tx=a[0]+a[2]*13+wig,ty=a[1]-24+droop+Math.cos(t*3+ai)*2;
+  ctx.strokeStyle='rgba(74,132,132,.75)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);
+  ctx.quadraticCurveTo(a[0]+a[2]*4,a[1]-15+droop*.4,tx,ty);ctx.stroke();
+  ctx.save();ctx.shadowColor='rgba(120,255,215,.9)';ctx.shadowBlur=dim?3:11;
+  ctx.fillStyle=dim?'#9fc9bc':'#a9ffe0';circ(tx,ty,4.2);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.9)';circ(tx-1.3,ty-1.3,1.4);ctx.fill();});
+ /* bracinhos curtos com mãozinhas de dedinhos */
+ function arm(sx,sy,ex,ey,hx,hy,spread){ctx.strokeStyle='rgba(74,132,132,.5)';
+  ctx.lineWidth=14.5;ctx.beginPath();ctx.moveTo(sx,sy);
+  ctx.quadraticCurveTo(ex,ey,hx,hy);ctx.stroke();
+  ctx.strokeStyle=limb;ctx.lineWidth=11;
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(ex,ey,hx,hy);ctx.stroke();
+  ctx.fillStyle='#e6f5ec';circ(hx,hy,7.6);ctx.fill();
+  ctx.strokeStyle='rgba(74,132,132,.55)';ctx.lineWidth=1.4;circ(hx,hy,7.6);ctx.stroke();
+  ctx.strokeStyle='#cfeadd';ctx.lineWidth=4.4;
+  [-.85,-.3,.3,.85].forEach(f=>{ctx.beginPath();ctx.moveTo(hx,hy);
+   ctx.lineTo(hx+Math.sin(f)*10*spread,hy-9-Math.cos(f)*3);ctx.stroke();});
+  ctx.strokeStyle='rgba(74,132,132,.45)';ctx.lineWidth=1.1;
+  [-.85,-.3,.3,.85].forEach(f=>{ctx.beginPath();ctx.moveTo(hx,hy);
+   ctx.lineTo(hx+Math.sin(f)*10*spread,hy-9-Math.cos(f)*3);ctx.stroke();});}
+ const talkGest=talking?Math.sin(t*7)*6:Math.sin(t*2.1)*2.4;
+ if(dim){arm(-34,-50,-50,-34,-44,-18+talkGest*.3,1);
+  arm(38,-50,54,-34,48,-18-talkGest*.3,1);}
+ else{arm(-34,-50,-52,-38+talkGest,-40,-24+talkGest,1);
+  const wave=Math.sin(t*(excited?6.2:3.1))*(excited?9:5);
+  arm(40,-54,64,-64+wave*.4,72,-86+wave,1);} /* acenando, igual à referência */
+ ctx.restore();}
+function startScene(kind){S.mode='scene';S.scene={kind:kind,t:0};S.lock=true;S.pending=null;hidePop();
+ $('skipBtn').hidden=false;
+ if(kind==='meet'){narrPriority('Cutscene — Jack sai de corda, pelo vazio, até a cápsula separada.','Narrador');
+  setTimeout(()=>{if(S.scene&&S.scene.kind==='meet')say('Quase lá… água, bateria, e eu volto pra casa. Foco, Jack.','scared');},2400);
+  setTimeout(()=>{if(S.scene&&S.scene.kind==='meet')narr('[dentro da cápsula escura, algo se mexe… cristais verde-azulados brilhando no vidro]','???');},5600);
+  setTimeout(()=>{if(S.scene&&S.scene.kind==='meet')say('MEU DEUS. Tem alguém aí dentro! …Calma. Calma, parceiro. Eu também tô preso aqui fora.','scared');},7600);}
+ else{narrPriority('Cutscene — a cápsula do Hurley finalmente abre.','Narrador');
+  setTimeout(()=>{if(S.scene&&S.scene.kind==='free')say('Vem, Hurley. Devagar… isso. Bem-vindo à nossa casa torta.','happy');},2600);
+  setTimeout(()=>{if(S.scene&&S.scene.kind==='free')say('Jack! Ar! Casa! Hurley livre!','happy','Hurley');},5600);}}
+function finishScene(){if(!S.scene)return;const kind=S.scene.kind;S.scene=null;
+ $('skipBtn').hidden=true;S.mode='play';S.lock=false;S.taskDone=true;
+ if(kind==='meet'){S.metHurley=true;S.friend=Math.max(S.friend,25);
+  S.stock.agua+=5;S.stock.comida+=4;applyFx({bat:15,san:6},S.x);
+  objective('você achou água, rações e bateria na cápsula — e alguém preso lá dentro. Durma quando quiser.');
+  say('Peguei água, ração e bateria… e um vizinho. Ele tá sem oxigênio lá dentro, coitado.','calm');
+  setTimeout(()=>narr('[toc… toc-toc… toc… — batidas ritmadas vindas da cápsula]','???'),2800);}
+ else{S.hurleyFree=true;S.friend=clamp(S.friend+10,0,100);
+  S.stock.agua+=3;S.stock.comida+=3;applyFx({san:12},S.x);
+  objective('Hurley livre e morando com você! O resto do dia é seu — durma quando quiser.');
+  say('Pronto. Dois sobreviventes, uma nave torta e um Monza de estimação. A gente se vira.','happy');}
+ renderHUD();}
+function drawScene(t){const sc=S.scene,p=clamp(sc.t/9.5,0,1);
+ spaceBg(t);earth(1128,128,54);moon(150,110,36);
+ moduleShip(300,360,1.08,Math.sin(t*.5)*.02,t,false);
+ closedCapsule(985,300+Math.sin(t*.7)*6,1.55,.12,t);
+ /* Hurley no vidro da cápsula */
+ if(sc.kind==='meet'&&p>.34){ctx.save();ctx.translate(985+34*1.55,300-4*1.55);
+  /* vulto atrás do vidro: só a cúpula do casquinho e os cristais brilhando */
+  ctx.fillStyle='#04121c';circ(0,0,20);ctx.fill();
+  ctx.save();circ(0,0,19);ctx.clip();
+  ctx.fillStyle='rgba(16,52,58,.92)';
+  ctx.beginPath();ctx.ellipse(1,9,16,14,0,Math.PI,0);
+  ctx.quadraticCurveTo(1,15,-15,9);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(90,180,175,.5)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.ellipse(1,9,16,14,0,Math.PI,0);ctx.stroke();
+  ctx.strokeStyle='rgba(120,220,205,.65)';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(-3,-4);ctx.quadraticCurveTo(-6,-10,-9,-12+Math.sin(t*3)*1.4);
+  ctx.moveTo(5,-5);ctx.quadraticCurveTo(8,-11,11,-13+Math.cos(t*2.6)*1.4);ctx.stroke();
+  [[-8,3,2.6],[1,-2,3.2],[9,4,2.6],[-3,9,2.2],[6,10,2.2]].forEach((c,ci)=>{
+   const cp=.55+.45*Math.sin(t*3.4+ci*1.6);
+   ctx.fillStyle='rgba(110,255,205,'+(.28*cp)+')';circ(c[0],c[1],c[2]*2.6);ctx.fill();
+   ctx.save();ctx.shadowColor='rgba(46,230,168,.95)';ctx.shadowBlur=8*cp;
+   ctx.fillStyle='rgba(140,255,215,'+(.55+.45*cp)+')';
+   ctx.beginPath();ctx.moveTo(c[0],c[1]-c[2]);ctx.lineTo(c[0]+c[2]*.8,c[1]);
+   ctx.lineTo(c[0],c[1]+c[2]);ctx.lineTo(c[0]-c[2]*.8,c[1]);ctx.closePath();ctx.fill();
+   ctx.restore();});
+  ctx.fillStyle='rgba(200,235,255,.14)';
+  ctx.beginPath();ctx.moveTo(-14,18);ctx.lineTo(2,-18);ctx.lineTo(9,-18);
+  ctx.lineTo(-7,18);ctx.closePath();ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle='#8fa8d8';ctx.lineWidth=3;circ(0,0,20);ctx.stroke();ctx.restore();}
+ /* Jack de corda: vai e volta (meet) ou recebe o Hurley (free) */
+ let jx,jy;
+ if(sc.kind==='meet'){const q=p<.55?p/.55:1-(p-.55)/.45;
+  jx=lerp(500,872,q);jy=lerp(360,318,q)+Math.sin(q*Math.PI)*-26+Math.sin(t*2)*4;}
+ else{jx=520;jy=352+Math.sin(t*2)*4;}
+ ctx.strokeStyle='rgba(240,230,210,.92)';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+ ctx.beginPath();ctx.moveTo(452,352);
+ ctx.quadraticCurveTo((452+jx)/2,Math.min(352,jy)-52,jx-16,jy-58);ctx.stroke();ctx.setLineDash([]);
+ astronaut(jx,jy+58,.92,jx<700?1:-1,0,{name:'JACK',reach:true});
+ if(sc.kind==='free'){const q=clamp((p-.25)/.6,0,1);
+  const hx=lerp(920,612,q),hy=lerp(330,392,q)+Math.sin(t*2.2)*6;
+  alien(hx,hy,1.02,-1,t,{swim:true,shadow:false,mood:'happy'});
+  if(p>.2)txt('HURLEY',hx,hy-158,17,'#9fe8c8',800);}
+ txt(sc.kind==='meet'?'DIA 10 — A CÁPSULA SEPARADA':'DIA 16 — HURLEY LIVRE',640,92,31,'#ffffff',800);
+ vignette(.36);letterbox();}
+
+function drawShip(t){spaceBg(t);
+ /* uma nave passa ao fundo de vez em quando */
+ const passCyc=t%30;
+ if(passCyc<6){const pp=passCyc/6,px=-170+pp*1620,py=64+Math.sin(pp*5)*9;
+  ctx.save();ctx.translate(px,py);ctx.globalAlpha=.9;
+  ctx.fillStyle=rg(-58,0,44,[[0,'rgba(140,220,255,.85)'],[1,'rgba(140,220,255,0)']]);
+  ell(-58,0,46,13);ctx.fill();
+  ctx.fillStyle=lg(0,-20,0,20,[[0,'#7d90b8'],[.5,'#33456e'],[1,'#141f3c']]);
+  ell(0,0,64,17);ctx.fill();
+  ctx.fillStyle='rgba(160,225,255,.4)';ctx.beginPath();ctx.ellipse(8,-12,30,13,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#f2792f';ctx.fillRect(-64,3,128,4);
+  for(let i=0;i<5;i++){ctx.fillStyle=Math.sin(t*8-i*1.6)>0?'#ffe2a8':'#8a6a3b';
+   circ(-38+i*19,10,2.8);ctx.fill();}
+  ctx.strokeStyle='#8fa8d8';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(44,-12);ctx.lineTo(66,-30);ctx.stroke();
+  ctx.fillStyle='#ff6b5e';circ(66,-31,2.8);ctx.fill();
+  ctx.restore();}
+ /* módulos separados e FECHADOS flutuando perto (mistério do dia 10) */
+ closedCapsule(168,80+Math.sin(t*.6)*5,.92,.14+Math.sin(t*.4)*.03,t);
+ closedCapsule(150,684+Math.cos(t*.55)*4,.8,-.1,t);
+ /* destroços à deriva */
+ for(let i=0;i<22;i++){const dx=(srand(i*7)*1280+t*(3+srand(i)*5))%1340-30;
+  const dy=i%2?26+srand(i*11)*96:636+srand(i*13)*72;
+  ctx.save();ctx.translate(dx,dy+Math.sin(t*.8+i)*4);ctx.rotate(i+t*.12*(i%3-1));
+  ctx.fillStyle=i%5?'#7d90b8':'#a98a68';const w2=6+srand(i*3)*17;
+  ctx.fillRect(-w2/2,-2.6,w2,5.2);
+  ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(-w2/2,-2.6,w2,1.6);ctx.restore();}
+ /* cápsula separada ao longe, fechada — quem está lá dentro é mistério */
+ closedCapsule(1178,82+Math.sin(t*.7)*5,1,.2,t);
+ /* depois do dia 10: cristais fraquinhos brilhando no vidro escuro dele */
+ if(S.metHurley&&!S.hurleyFree){const gx=1212,gy=85+Math.sin(t*.7)*5;
+  [[-5,1],[1,-3],[6,2]].forEach((c,ci)=>{
+   const cp=.4+.6*Math.abs(Math.sin(t*1.9+ci*1.8));
+   ctx.fillStyle='rgba(110,255,205,'+(.16*cp)+')';circ(gx+c[0],gy+c[1],7);ctx.fill();
+   ctx.save();ctx.shadowColor='rgba(46,230,168,.9)';ctx.shadowBlur=6*cp;
+   ctx.fillStyle='rgba(150,255,220,'+(.4+.55*cp)+')';
+   circ(gx+c[0],gy+c[1],1.9);ctx.fill();ctx.restore();});}
+ /* casco externo */
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.75)';ctx.shadowBlur=42;ctx.shadowOffsetY=16;
+ ctx.fillStyle=lg(0,132,0,660,[[0,'#46598a'],[.14,'#2b3c68'],[.55,'#1a2748'],[1,'#0d1730']]);
+ rr(44,138,1192,516,88);ctx.fill();ctx.restore();
+ ctx.strokeStyle='rgba(190,214,255,.55)';ctx.lineWidth=2.4;rr(44,138,1192,516,88);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1.4;rr(52,146,1176,500,80);ctx.stroke();
+ rivets(84,152,1112,0,15);
+ ctx.save();ctx.beginPath();ctx.ellipse(640,142,128,40,0,0,7);ctx.clip();
+ ctx.fillStyle=lg(0,100,0,182,[[0,'#0a1740'],[1,'#1c3568']]);ctx.fillRect(512,100,256,84);
+ for(let i=0;i<46;i++){ctx.globalAlpha=.4+.6*srand(i*3);ctx.fillStyle='#fff';
+  circ(524+srand(i*7)*232,108+srand(i*11)*62,srand(i)*1.5+.5);ctx.fill();}
+ ctx.globalAlpha=1;moon(716,128,17);
+ ctx.fillStyle='rgba(200,230,255,.14)';ctx.beginPath();
+ ctx.moveTo(560,182);ctx.lineTo(640,102);ctx.lineTo(676,102);ctx.lineTo(596,182);ctx.closePath();ctx.fill();
+ ctx.restore();
+ ctx.strokeStyle=lg(512,102,768,182,[[0,'#c8d7f2'],[.5,'#6d84b0'],[1,'#33456e']]);ctx.lineWidth=7;
+ ctx.beginPath();ctx.ellipse(640,142,128,40,0,0,7);ctx.stroke();
+ ctx.fillStyle='#8fa8d8';for(let i=0;i<7;i++){const a=Math.PI*(.12+i*.127);
+  circ(640+Math.cos(a)*128,142-Math.sin(a)*40,3);ctx.fill();}
+ [[952,116,-.05],[1010,640,.04]].forEach(pn=>{ctx.save();ctx.translate(pn[0],pn[1]);ctx.rotate(pn[2]);
+  ctx.fillStyle=lg(-84,-15,84,15,[[0,'#2c4a8a'],[1,'#13265c']]);rr(-84,-15,168,30,5);ctx.fill();
+  ctx.strokeStyle='rgba(150,200,255,.7)';ctx.lineWidth=1.4;rr(-84,-15,168,30,5);ctx.stroke();
+  for(let i=1;i<7;i++){ctx.beginPath();ctx.moveTo(-84+i*24,-15);ctx.lineTo(-84+i*24,15);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(-84,0);ctx.lineTo(84,0);ctx.stroke();
+  ctx.fillStyle='rgba(200,230,255,.16)';ctx.beginPath();
+  ctx.moveTo(-84,15);ctx.lineTo(-30,-15);ctx.lineTo(4,-15);ctx.lineTo(-50,15);ctx.closePath();ctx.fill();
+  ctx.restore();});
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=3;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(1122,150);ctx.lineTo(1122,104);ctx.moveTo(1150,156);ctx.lineTo(1158,118);ctx.stroke();
+ ctx.fillStyle=Math.sin(t*4.4)>.1?'#ff6b5e':'#6b2a24';circ(1122,101,3.6);ctx.fill();
+ ctx.fillStyle='#c8d7f2';circ(1158,115,3);ctx.fill();
+ for(let i=0;i<16;i++){const wx=70+srand(i*7)*1140,wy=i%2?146+srand(i*3)*22:612+srand(i*5)*30;
+  ctx.fillStyle='rgba(160,96,52,'+(.10+srand(i)*.16)+')';
+  ell(wx,wy,14+srand(i*11)*30,4+srand(i*13)*7);ctx.fill();}
+ /* letreiro BASA no casco */
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
+ ctx.fillStyle='#101d3d';rr(556,146,168,34,9);ctx.fill();ctx.restore();
+ ctx.strokeStyle='#f2792f';ctx.lineWidth=2;rr(556,146,168,34,9);ctx.stroke();
+ txt('B A S A',640,170,23,'#ffffff',800);
+ ctx.fillStyle='#f2792f';circ(578,163,5);ctx.fill();circ(702,163,5);ctx.fill();
+ /* parede interna em painéis */
+ ctx.fillStyle=lg(0,186,0,632,[[0,'#715c46'],[.45,'#54453a'],[.8,'#3c3338'],[1,'#2a2530']]);
+ rr(68,188,1144,440,54);ctx.fill();
+ for(let i=0;i<9;i++){const px=68+i*143;
+  ctx.fillStyle=i%2?'rgba(255,226,180,.05)':'rgba(0,0,0,.12)';ctx.fillRect(px,196,143,424);
+  ctx.strokeStyle='rgba(60,44,32,.4)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(px,196);ctx.lineTo(px,620);ctx.stroke();}
+ ctx.strokeStyle='rgba(60,44,32,.32)';
+ [300,452].forEach(py=>{ctx.beginPath();ctx.moveTo(76,py);ctx.lineTo(1204,py);ctx.stroke();});
+ rivets(92,202,1096,408,14);
+ /* canos e fiação no teto */
+ ctx.strokeStyle='#8a6a52';ctx.lineWidth=11;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(84,224);ctx.lineTo(1196,224);ctx.stroke();
+ ctx.strokeStyle='rgba(220,238,255,.35)';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(84,220);ctx.lineTo(1196,220);ctx.stroke();
+ ctx.strokeStyle='#6e5540';ctx.lineWidth=6;
+ ctx.beginPath();ctx.moveTo(84,240);ctx.lineTo(1196,240);ctx.stroke();
+ [170,430,700,960,1140].forEach(px=>{ctx.fillStyle='#a98a68';rr(px-7,214,14,34,4);ctx.fill();
+  ctx.fillStyle='#2c3c66';rr(px-7,228,14,5,2);ctx.fill();});
+ ctx.strokeStyle='rgba(87,215,255,.75)';ctx.lineWidth=2.6;
+ ctx.beginPath();ctx.moveTo(84,252);ctx.lineTo(1196,252);ctx.stroke();
+ ctx.save();ctx.shadowColor='#57d7ff';ctx.shadowBlur=9;
+ ctx.strokeStyle='rgba(87,215,255,.35)';ctx.lineWidth=6;
+ ctx.beginPath();ctx.moveTo(84,252);ctx.lineTo(1196,252);ctx.stroke();ctx.restore();
+ /* luminárias com cones de luz */
+ [250,560,880,1120].forEach(px=>{
+  ctx.fillStyle='#39496e';rr(px-40,206,80,13,6);ctx.fill();
+  ctx.save();ctx.shadowColor='#ffe2a8';ctx.shadowBlur=18;
+  ctx.fillStyle='#fff0c8';rr(px-34,214,68,7,3.5);ctx.fill();ctx.restore();
+  ctx.fillStyle=lg(0,222,0,560,[[0,'rgba(255,214,150,.22)'],[1,'rgba(255,214,150,0)']]);
+  ctx.beginPath();ctx.moveTo(px-36,222);ctx.lineTo(px+36,222);
+  ctx.lineTo(px+128,560);ctx.lineTo(px-128,560);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,226,168,.10)';ell(px,FLOOR+22,120,17);ctx.fill();});
+ txt('COMANDO',300,170,16,'#9fc0f2',800);
+ txt('MÁQUINAS · RECURSOS',972,170,16,'#9fc0f2',800);
+ /* detalhes da parede: tela de órbita, extintor, calendário, plantinha */
+ screenGraph(118,452,86,52,t,'#57d7ff');
+ plate(161,522,86,22,'ÓRBITA','#9fe4ff');
+ ctx.fillStyle='#c0392b';rr(452,452,17,44,7);ctx.fill();
+ ctx.fillStyle='#7a1f16';rr(457,442,7,12,3);ctx.fill();
+ ctx.strokeStyle='#2c2c2c';ctx.lineWidth=2.6;ctx.beginPath();
+ ctx.moveTo(464,446);ctx.quadraticCurveTo(478,452,476,466);ctx.stroke();
+ txt('FOGO',460,478,9,'#ffffff',800);
+ ctx.save();ctx.translate(618,452);ctx.rotate(-.02);
+ ctx.fillStyle='#f2ecd9';rr(-24,-30,48,60,3);ctx.fill();
+ ctx.fillStyle='#c0392b';ctx.fillRect(-24,-30,48,13);
+ txt('DIAS',0,-20,10,'#ffffff',800);
+ ctx.strokeStyle='#b9ac8d';ctx.lineWidth=1;
+ for(let r2=0;r2<4;r2++)for(let c2=0;c2<5;c2++)ctx.strokeRect(-20+c2*8.4,-13+r2*10,8.4,10);
+ ctx.strokeStyle='#c0392b';ctx.lineWidth=1.8;
+ for(let i=0;i<Math.min(S.day,12);i++){const cx=-15.8+(i%5)*8.4,cy=-8+Math.floor(i/5)*10;
+  ctx.beginPath();ctx.moveTo(cx-2.6,cy-2.6);ctx.lineTo(cx+2.6,cy+2.6);
+  ctx.moveTo(cx+2.6,cy-2.6);ctx.lineTo(cx-2.6,cy+2.6);ctx.stroke();}
+ ctx.restore();
+ /* plantinha hidropônica: um fio de vida */
+ shadowEll(300,FLOOR+12,30,.3);
+ ctx.fillStyle='#31456e';rr(282,FLOOR-34,36,34,6);ctx.fill();
+ ctx.fillStyle='#57d7ff';ctx.fillRect(282,FLOOR-20,36,4);
+ ctx.strokeStyle='#4caf7d';ctx.lineWidth=3;ctx.lineCap='round';
+ [[-9,-26],[0,-36],[10,-27]].forEach((p,i)=>{ctx.beginPath();
+  ctx.moveTo(300,FLOOR-34);ctx.quadraticCurveTo(300+p[0]*.6,FLOOR-34+p[1]*.6,300+p[0],FLOOR-34+p[1]);ctx.stroke();
+  ctx.fillStyle='#6fe3a5';ell(300+p[0],FLOOR-36+p[1],7,4);ctx.fill();});
+ ctx.save();ctx.shadowColor='#c39bff';ctx.shadowBlur=14;
+ ctx.fillStyle='rgba(195,155,255,.85)';rr(278,FLOOR-92,44,6,3);ctx.fill();ctx.restore();
+ ctx.fillStyle='rgba(195,155,255,.10)';ctx.beginPath();
+ ctx.moveTo(280,FLOOR-86);ctx.lineTo(320,FLOOR-86);ctx.lineTo(330,FLOOR-34);ctx.lineTo(270,FLOOR-34);ctx.closePath();ctx.fill();
+ /* divisória entre módulos com escotilha */
+ ctx.fillStyle=lg(640,0,686,0,[[0,'#31456e'],[.5,'#1e2e52'],[1,'#2a3d6b']]);
+ ctx.fillRect(642,188,42,440);
+ ctx.strokeStyle='rgba(160,190,240,.4)';ctx.lineWidth=1.8;ctx.strokeRect(642,188,42,440);
+ ctx.fillStyle=lg(636,320,690,586,[[0,'#3d5484'],[.5,'#22345c'],[1,'#16233f']]);
+ rr(634,322,58,264,26);ctx.fill();
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=2.6;rr(634,322,58,264,26);ctx.stroke();
+ ctx.fillStyle='#0a2a44';circ(663,392,17);ctx.fill();
+ ctx.strokeStyle='#c8d7f2';ctx.lineWidth=3;circ(663,392,17);ctx.stroke();
+ ctx.fillStyle='rgba(160,220,255,.35)';ell(657,385,6,9);ctx.fill();
+ ctx.strokeStyle='#c8d7f2';ctx.lineWidth=4;circ(663,486,17);ctx.stroke();
+ for(let i=0;i<3;i++){const a=i*Math.PI*2/3+.5;ctx.beginPath();
+  ctx.moveTo(663,486);ctx.lineTo(663+Math.cos(a)*17,486+Math.sin(a)*17);ctx.stroke();}
+ ctx.fillStyle='#f2792f';circ(663,486,4.5);ctx.fill();
+ for(let i=0;i<5;i++){ctx.fillStyle=i%2?'#f2b33d':'#1c2c50';
+  ctx.save();ctx.beginPath();ctx.rect(634,556,58,16);ctx.clip();
+  ctx.translate(634+i*15,556);ctx.rotate(.6);ctx.fillRect(-6,-8,9,34);ctx.restore();}
+ /* chão de placas metálicas com reflexo */
+ ctx.fillStyle=lg(0,FLOOR,0,632,[[0,'#9a7f5e'],[.25,'#6e5a44'],[1,'#3a2f2c']]);
+ ctx.fillRect(68,FLOOR,1144,46);
+ ctx.fillStyle='rgba(255,255,255,.20)';ctx.fillRect(68,FLOOR,1144,2.4);
+ ctx.fillStyle='#ffb347';ctx.fillRect(68,FLOOR+5,1144,3.4);
+ ctx.strokeStyle='rgba(40,28,18,.55)';ctx.lineWidth=2;
+ for(let px=140;px<1212;px+=76){ctx.beginPath();ctx.moveTo(px,FLOOR+10);ctx.lineTo(px-20,630);ctx.stroke();}
+ ctx.strokeStyle='rgba(190,214,255,.16)';ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.moveTo(68,FLOOR+24);ctx.lineTo(1212,FLOOR+24);ctx.stroke();
+ ctx.fillStyle='rgba(6,10,24,.5)';
+ for(let px=104;px<1200;px+=38){ell(px,FLOOR+34,9,2.6);ctx.fill();}
+ ctx.fillStyle='#3a2f28';rr(560,288,88,104,8);ctx.fill();
+ ctx.strokeStyle='rgba(255,220,180,.35)';ctx.lineWidth=1.6;rr(560,288,88,104,8);ctx.stroke();
+ ctx.fillStyle='rgba(0,0,0,.35)';
+ for(let gy=0;gy<5;gy++)for(let gx=0;gx<5;gx++){circ(572+gx*16,300+gy*20,1.8);ctx.fill();}
+ [[580,308],[604,308],[628,308]].forEach((p,i)=>{
+  ctx.strokeStyle='#c8d4e8';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(p[0],p[1]+12);ctx.lineTo(p[0],p[1]+44);ctx.stroke();
+  ctx.strokeStyle=i===1?'#f2792f':'#c8d4e8';ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(p[0],p[1]+6,7,Math.PI*.75,Math.PI*2.1);ctx.stroke();});
+ ctx.strokeStyle='#e8b08a';ctx.lineWidth=5;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(578,362);ctx.lineTo(596,378);ctx.stroke();
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(596,378);ctx.lineTo(606,368);ctx.stroke();
+ gauge(630,368,13,S.res.bat,'#ffb347');
+ [[700,452,-.06,'#8ecae6'],[736,462,.05,'#e8c98a'],[1086,300,.04,'#a8d8b9']].forEach(p=>{
+  ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(p[2]);
+  ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+  ctx.fillStyle='#f4ead8';rr(-17,-21,34,42,2.5);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle=p[3];ctx.fillRect(-13,-17,26,26);
+  ctx.fillStyle='#e8b08a';circ(0,-6,6);ctx.fill();
+  ctx.fillStyle='#7a4a21';ell(0,-11,9,3.2);ctx.fill();
+  ctx.fillStyle='rgba(240,220,170,.85)';ctx.fillRect(-7,-24,14,6);
+  ctx.restore();});
+ [318,626,1096].forEach(lx=>{ctx.save();ctx.shadowColor='#ffcf8a';ctx.shadowBlur=16;
+  ctx.fillStyle='rgba(255,222,168,.92)';rr(lx,300,6,150,3);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(255,214,150,.09)';ell(lx+3,375,34,96);ctx.fill();});
+ drawWindow(t);
+ /* pôster anos 80 emoldurado */
+ ctx.save();ctx.translate(318,352);ctx.rotate(-.025);
+ ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+ ctx.fillStyle='#10131f';rr(-42,-58,84,116,4);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle=lg(0,-52,0,52,[[0,'#1b0b45'],[.42,'#7b1e9e'],[.72,'#e83e8c'],[1,'#ff9e00']]);
+ ctx.fillRect(-36,-52,72,88);
+ ctx.fillStyle='#ffd60a';ctx.beginPath();ctx.arc(0,12,21,Math.PI,0);ctx.fill();
+ ctx.fillStyle='#2b1055';for(let i=0;i<4;i++)ctx.fillRect(-36,4+i*8,72,3.4);
+ ctx.strokeStyle='rgba(87,215,255,.8)';ctx.lineWidth=1.3;
+ for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-36,26+i*3);ctx.lineTo(36,26+i*3);ctx.stroke();}
+ txt('TURBO 86',0,50,13,'#ffe9b8',800);
+ ctx.fillStyle='rgba(255,255,255,.13)';ctx.beginPath();
+ ctx.moveTo(-36,52);ctx.lineTo(6,-52);ctx.lineTo(22,-52);ctx.lineTo(-20,52);ctx.closePath();ctx.fill();
+ ctx.restore();
+ /* foto antiga: Jack de chapéu, antes da BASA */
+ ctx.save();ctx.translate(438,318);ctx.rotate(.035);
+ ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
+ ctx.fillStyle='#f0e9d6';rr(-30,-38,60,76,3);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle=lg(0,-32,0,18,[[0,'#8ecae6'],[1,'#e8c98a']]);ctx.fillRect(-24,-32,48,50);
+ ctx.fillStyle='#e8a04a';circ(14,-22,7);ctx.fill();
+ ctx.fillStyle='#8a6a3b';ctx.beginPath();ctx.moveTo(-24,18);ctx.lineTo(-4,-2);ctx.lineTo(10,18);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#e8b08a';circ(0,-4,9.5);ctx.fill();
+ ctx.fillStyle='#4a3220';ell(0,2,7,4.4);ctx.fill();
+ ctx.fillStyle='#7a4a21';ell(0,-12,17,5.4);ctx.fill();rr(-9,-21,18,10,3);ctx.fill();
+ ctx.fillStyle='#3a2410';ctx.fillRect(-9,-14,18,3.4);
+ txt('Jack, antes da BASA',0,31,9.5,'#5a4a30',700);
+ ctx.restore();
+ /* console do rádio */
+ shadowEll(368,FLOOR+13,78,.42);
+ metal(302,FLOOR-126,132,126,12,'#42568a','#22345c');
+ ctx.fillStyle='#16233f';rr(302,FLOOR-30,132,30,10);ctx.fill();
+ screenGraph(314,FLOOR-116,108,54,t,S.eggT>0?'#ff8f8f':'#57d7ff');
+ for(let i=0;i<4;i++){ctx.fillStyle='#0d1730';circ(326+i*24,FLOOR-44,8);ctx.fill();
+  ctx.strokeStyle='#8fa8d8';ctx.lineWidth=1.8;circ(326+i*24,FLOOR-44,8);ctx.stroke();
+  ctx.strokeStyle='#ffb347';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(326+i*24,FLOOR-44);
+  ctx.lineTo(326+i*24+Math.cos(-2.2+i*.9)*6,FLOOR-44+Math.sin(-2.2+i*.9)*6);ctx.stroke();}
+ ctx.fillStyle=S.eggT>0?'#ff5a4e':'#6fe3a5';circ(416,FLOOR-44,4.6);ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,.4)';
+ for(let i=0;i<5;i++)ctx.fillRect(314,FLOOR-24+i*4.4,52,2.2);
+ plate(392,FLOOR-14,72,23,'RÁDIO');
+ ctx.strokeStyle='#a9bde0';ctx.lineWidth=3.2;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(424,FLOOR-126);ctx.lineTo(458,FLOOR-212);ctx.stroke();
+ ctx.save();ctx.shadowColor='#ff5a4e';ctx.shadowBlur=Math.sin(t*5)>0?16:3;
+ ctx.fillStyle='#ff6b5e';circ(458,FLOOR-214,4.6);ctx.fill();ctx.restore();
+ /* estante de manuais */
+ shadowEll(505,FLOOR+13,62,.42);
+ metal(448,FLOOR-178,114,178,9,'#5a4630','#33241a');
+ ctx.fillStyle='#241812';rr(456,FLOOR-168,98,160,6);ctx.fill();
+ const bookCols=['#c0392b','#2471a3','#229954','#d4a017','#7d3c98','#ca6f1e','#2e86ab'];
+ for(let shelf=0;shelf<3;shelf++){const sy=FLOOR-158+shelf*54;
+  for(let i=0;i<7;i++){const bh=34+srand(shelf*17+i*3)*10,bw=10+srand(i*7+shelf)*3.4;
+   const bx=461+i*13.4;ctx.save();
+   if(shelf===1&&i===6){ctx.translate(bx+5,sy+42);ctx.rotate(-.24);ctx.translate(-5,-42);}
+   ctx.fillStyle=lg(bx,0,bx+bw,0,[[0,bookCols[(i+shelf*2)%7]],[1,'rgba(0,0,0,.45)']]);
+   rr(bx,sy+42-bh,bw,bh,2);ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(bx+1.6,sy+47-bh,bw-3.2,3);
+   ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(bx+1.6,sy+34,bw-3.2,2.4);
+   ctx.restore();}
+  ctx.fillStyle='#4a3220';ctx.fillRect(456,sy+42,98,7);
+  ctx.fillStyle='rgba(255,220,180,.25)';ctx.fillRect(456,sy+42,98,1.8);}
+ plate(505,FLOOR-190,104,24,'MANUAIS','#ffe9b8');
+ /* cama / beliche */
+ shadowEll(604,FLOOR+13,52,.42);
+ metal(562,FLOOR-96,84,96,10,'#42568a','#22345c');
+ ctx.fillStyle='#101c36';rr(570,FLOOR-88,68,52,8);ctx.fill();
+ ctx.fillStyle=lg(570,FLOOR-62,638,FLOOR-34,[[0,'#5b8fd6'],[1,'#2f5da8']]);
+ rr(570,FLOOR-62,68,28,9);ctx.fill();
+ ctx.fillStyle='#f2f5fb';rr(574,FLOOR-60,27,19,8);ctx.fill();
+ ctx.fillStyle='rgba(120,150,200,.4)';ell(587,FLOOR-50,10,4.6);ctx.fill();
+ ctx.fillStyle=lg(598,FLOOR-58,638,FLOOR-34,[[0,'#ffb347'],[1,'#e07b1e']]);
+ rr(598,FLOOR-58,40,24,8);ctx.fill();
+ ctx.strokeStyle='rgba(120,60,10,.5)';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.moveTo(604,FLOOR-58);ctx.lineTo(604,FLOOR-34);ctx.moveTo(620,FLOOR-58);ctx.lineTo(620,FLOOR-34);ctx.stroke();
+ ctx.fillStyle='#31456e';rr(570,FLOOR-28,68,20,6);ctx.fill();
+ ctx.fillStyle='#57d7ff';rr(578,FLOOR-22,20,4,2);ctx.fill();
+ plate(604,FLOOR-108,72,23,'CAMA');
+ /* oxigênio: tanques com medidores e tubo */
+ shadowEll(725,FLOOR+13,56,.42);
+ [694,734].forEach((tx,i)=>{
+  ctx.fillStyle=lg(tx,0,tx+38,0,[[0,'#4a90c4'],[.32,'#dff6ff'],[.58,'#8fd0f2'],[1,'#2f6da3']]);
+  rr(tx,FLOOR-182,38,182,17);ctx.fill();
+  ctx.strokeStyle='rgba(190,230,255,.55)';ctx.lineWidth=1.6;rr(tx,FLOOR-182,38,182,17);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.5)';rr(tx+6,FLOOR-168,6,140,3);ctx.fill();
+  ctx.fillStyle='#33415e';rr(tx+12,FLOOR-198,14,18,4);ctx.fill();
+  ctx.strokeStyle='#c8d7f2';ctx.lineWidth=3;circ(tx+19,FLOOR-204,8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(tx+11,FLOOR-204);ctx.lineTo(tx+27,FLOOR-204);
+  ctx.moveTo(tx+19,FLOOR-212);ctx.lineTo(tx+19,FLOOR-196);ctx.stroke();
+  ctx.fillStyle='#f2792f';ctx.fillRect(tx,FLOOR-96,38,9);
+  txt('O₂',tx+19,FLOOR-118,17,'#0d3a5c',800);});
+ gauge(725,FLOOR-146,17,S.res.o2,'#57d7ff');
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=9;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(725,FLOOR-206);ctx.quadraticCurveTo(725,318,806,318);ctx.lineTo(1152,318);ctx.stroke();
+ ctx.strokeStyle='rgba(230,245,255,.4)';ctx.lineWidth=2.6;
+ ctx.beginPath();ctx.moveTo(722,FLOOR-206);ctx.quadraticCurveTo(722,314,806,314);ctx.lineTo(1152,314);ctx.stroke();
+ plate(725,FLOOR-226,118,24,'OXIGÊNIO','#bfeaff');
+ if((S.day===2&&!S.leakFixed)||(S.day===4&&!S.filterFixed)){
+  for(let i=0;i<9;i++){const life=(t*.55+i/9)%1;
+   const px=762+Math.sin(t*7+i*2.2)*9+life*34,py=FLOOR-202-life*76;
+   ctx.globalAlpha=.6*(1-life);ctx.fillStyle='#eaf6ff';
+   circ(px,py,4+life*13);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(Math.sin(t*6)>-.35)plate(806,FLOOR-244,196,27,S.day===2?'⚠ VAZAMENTO!':'⚠ FILTRO ENTUPIDO!','#ffd9d4','#5c1610');}
+ /* água: reservatório transparente com nível animado */
+ shadowEll(835,FLOOR+13,52,.42);
+ ctx.fillStyle='rgba(160,205,240,.16)';rr(794,FLOOR-158,82,158,16);ctx.fill();
+ ctx.save();rr(794,FLOOR-158,82,158,16);ctx.clip();
+ const wl=FLOOR-16-clamp(S.stock.agua,0,14)/14*126; /* nível do tanque = estoque guardado */
+ ctx.fillStyle=lg(0,wl,0,FLOOR,[[0,'rgba(87,190,255,.85)'],[1,'rgba(20,90,200,.92)']]);
+ ctx.beginPath();ctx.moveTo(794,FLOOR);
+ ctx.lineTo(794,wl+Math.sin(t*2.6)*2.4);
+ for(let px=794;px<=876;px+=8)ctx.lineTo(px,wl+Math.sin(t*2.6+px*.09)*2.4);
+ ctx.lineTo(876,FLOOR);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(220,245,255,.85)';ctx.lineWidth=2.2;ctx.beginPath();
+ for(let px=794;px<=876;px+=8){const py=wl+Math.sin(t*2.6+px*.09)*2.4;px===794?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();
+ for(let i=0;i<14;i++){const life=(t*.14+srand(i*9))%1;
+  const bx=804+srand(i*4)*62,by=FLOOR-8-life*(FLOOR-14-wl);
+  if(by>wl+5){ctx.strokeStyle='rgba(230,248,255,.65)';ctx.lineWidth=1.2;
+   circ(bx,by,1.6+srand(i)*2.6);ctx.stroke();}}
+ ctx.restore();
+ ctx.strokeStyle='rgba(190,225,255,.7)';ctx.lineWidth=2.6;rr(794,FLOOR-158,82,158,16);ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.4)';rr(802,FLOOR-146,7,128,3.5);ctx.fill();
+ ctx.fillStyle='#33415e';rr(812,FLOOR-172,46,16,5);ctx.fill();
+ gauge(835,FLOOR-196,15,clamp(S.stock.agua,0,14)/14*100,'#4da3ff');
+ plate(835,FLOOR-226,118,24,'ÁGUA ×'+S.stock.agua,'#bfe0ff');
+ /* comida: caixas de ração */
+ shadowEll(940,FLOOR+13,62,.42);
+ [[890,0],[946,0],[918,52]].forEach((c,i)=>{
+  ctx.fillStyle=lg(c[0],FLOOR-54-c[1],c[0],FLOOR-c[1],[[0,i?'#a67c44':'#bd9052'],[1,'#6e4f27']]);
+  rr(c[0],FLOOR-54-c[1],56,54,6);ctx.fill();
+  ctx.strokeStyle='rgba(60,40,16,.65)';ctx.lineWidth=2;rr(c[0],FLOOR-54-c[1],56,54,6);ctx.stroke();
+  ctx.strokeStyle='rgba(60,40,16,.45)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(c[0],FLOOR-40-c[1]);ctx.lineTo(c[0]+56,FLOOR-40-c[1]);
+  ctx.moveTo(c[0]+28,FLOOR-54-c[1]);ctx.lineTo(c[0]+28,FLOOR-c[1]);ctx.stroke();
+  ctx.fillStyle='#f4ead8';rr(c[0]+9,FLOOR-34-c[1],38,17,3);ctx.fill();
+  txt('RAÇÃO',c[0]+28,FLOOR-21.5-c[1],11.5,'#5e4423',800);});
+ /* lata e pacotes sobre as caixas */
+ ctx.fillStyle=lg(928,0,946,0,[[0,'#9fb0c9'],[.5,'#eef2f8'],[1,'#7e90b0']]);
+ rr(928,FLOOR-128,18,22,3);ctx.fill();
+ ctx.fillStyle='#c0392b';ctx.fillRect(928,FLOOR-120,18,8);
+ plate(940,FLOOR-150,128,24,'COMIDA ×'+S.stock.comida,'#ffe2b8');
+ /* bateria: armário com células e ventilador */
+ shadowEll(1045,FLOOR+13,56,.42);
+ metal(1000,FLOOR-152,90,152,13,'#42568a','#1e2e52');
+ ctx.fillStyle='#0d1730';rr(1010,FLOOR-142,70,104,9);ctx.fill();
+ for(let i=0;i<5;i++){const on=i<S.res.bat/20;
+  ctx.fillStyle=on?lg(1016,0,1074,0,[[0,'#ffe98a'],[1,'#e8a91e']]):'#2c3a5c';
+  if(on){ctx.save();ctx.shadowColor='#ffe066';ctx.shadowBlur=9;}
+  rr(1016,FLOOR-52-i*19,58,13,4);ctx.fill();
+  if(on)ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(1019,FLOOR-50-i*19,20,3);}
+ ctx.strokeStyle='#5d76ad';ctx.lineWidth=2.4;circ(1045,FLOOR-24,13);ctx.stroke();
+ ctx.save();ctx.translate(1045,FLOOR-24);ctx.rotate(t*7);
+ ctx.fillStyle='rgba(160,190,240,.75)';
+ for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ell(0,-7,4,7.5);ctx.fill();}
+ ctx.restore();ctx.fillStyle='#c8d7f2';circ(1045,FLOOR-24,3);ctx.fill();
+ ctx.strokeStyle='#141c2e';ctx.lineWidth=6;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(1090,FLOOR-40);ctx.quadraticCurveTo(1114,FLOOR-16,1104,FLOOR+2);ctx.stroke();
+ ctx.save();ctx.shadowColor='#ffe066';ctx.shadowBlur=13;
+ txt('⚡',1045,FLOOR-162,24,'#ffe066',800);ctx.restore();
+ plate(1045,FLOOR-192,104,24,'BATERIA','#fff3b0');
+ /* prateleira: Monza 86, cartinhas, chapéu, kit, corda e mochila */
+ shadowEll(1150,FLOOR+13,54,.42);
+ metal(1102,FLOOR-208,96,208,9,'#5a4630','#33241a');
+ ctx.fillStyle='#241812';rr(1110,FLOOR-198,80,190,6);ctx.fill();
+ [0,1,2].forEach(i=>{ctx.fillStyle='#4a3220';ctx.fillRect(1110,FLOOR-136+i*64,80,7);
+  ctx.fillStyle='rgba(255,220,180,.25)';ctx.fillRect(1110,FLOOR-136+i*64,80,1.8);});
+ /* Monza 86 em miniatura, detalhado */
+ ctx.save();ctx.translate(1150,FLOOR-152);
+ ctx.fillStyle='rgba(0,0,0,.45)';ell(0,9,40,5);ctx.fill();
+ ctx.fillStyle=lg(-38,-16,38,8,[[0,'#e04a3a'],[.5,'#b02a20'],[1,'#701812']]);
+ ctx.beginPath();ctx.moveTo(-38,4);ctx.quadraticCurveTo(-39,-7,-28,-9);
+ ctx.lineTo(-17,-9);ctx.quadraticCurveTo(-12,-21,2,-21);ctx.lineTo(16,-21);
+ ctx.quadraticCurveTo(24,-20,28,-10);ctx.lineTo(36,-7);ctx.quadraticCurveTo(40,-2,38,4);
+ ctx.closePath();ctx.fill();
+ ctx.fillStyle='#bfe8ff';ctx.beginPath();
+ ctx.moveTo(-13,-11);ctx.quadraticCurveTo(-9,-19,0,-19);ctx.lineTo(0,-11);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(3,-11);ctx.lineTo(3,-19);ctx.lineTo(14,-19);
+ ctx.quadraticCurveTo(20,-18,23,-11);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(-36,-5,72,2.6);
+ ctx.fillStyle='#ffe9a8';ell(36,-3,3.4,2.6);ctx.fill();
+ ctx.fillStyle='#ff8f8f';ell(-37,-3,2.8,2.4);ctx.fill();
+ [-23,23].forEach(wx=>{ctx.fillStyle='#101216';circ(wx,5,9);ctx.fill();
+  ctx.fillStyle='#cfd7e4';circ(wx,5,4.2);ctx.fill();
+  ctx.strokeStyle='#5a6577';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(wx-4,5);ctx.lineTo(wx+4,5);ctx.moveTo(wx,1);ctx.lineTo(wx,9);ctx.stroke();});
+ ctx.restore();
+ /* cartinhas de futebol */
+ [[1126,-118,'#229954'],[1150,-118,'#f4d03f'],[1174,-118,'#2471a3']].forEach(c=>{
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
+  ctx.fillStyle='#f7f0dc';rr(c[0]-11,FLOOR+c[1],22,34,3);ctx.fill();ctx.restore();
+  ctx.fillStyle=c[2];ctx.fillRect(c[0]-8,FLOOR+c[1]+3,16,17);
+  ctx.fillStyle='#e8b08a';circ(c[0],FLOOR+c[1]+9,4.6);ctx.fill();
+  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(c[0],FLOOR+c[1]+7.6,4.6,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#8a7a55';ctx.fillRect(c[0]-7,FLOOR+c[1]+24,14,2.2);
+  ctx.fillRect(c[0]-7,FLOOR+c[1]+28,10,2.2);});
+ /* chapéu de cowboy guardado (passado do Jack) */
+ ctx.save();ctx.translate(1132,FLOOR-42);
+ ctx.fillStyle='rgba(0,0,0,.4)';ell(0,7,29,5);ctx.fill();
+ ctx.fillStyle=lg(-28,-16,28,8,[[0,'#a06a34'],[1,'#5e3a16']]);
+ ell(0,0,28,8.4);ctx.fill();
+ ctx.beginPath();ctx.ellipse(0,-7,15.5,11.5,0,Math.PI,0);ctx.fill();
+ ctx.fillStyle='#3a2410';ctx.fillRect(-15.5,-7,31,5.4);
+ ctx.fillStyle='#c8a24a';rr(-4,-6.4,8,4.4,1.6);ctx.fill();
+ ctx.restore();
+ /* kit médico */
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+ ctx.fillStyle=lg(1162,FLOOR-62,1194,FLOOR-34,[[0,'#ffffff'],[1,'#c9d4e6']]);
+ rr(1162,FLOOR-60,32,26,5);ctx.fill();ctx.restore();
+ ctx.strokeStyle='#8fa0bd';ctx.lineWidth=1.6;rr(1162,FLOOR-60,32,26,5);ctx.stroke();
+ ctx.fillStyle='#e74c3c';ctx.fillRect(1174,FLOOR-55,8,16);ctx.fillRect(1170,FLOOR-51,16,8);
+ /* corda enrolada + mochila (brilha quando preparada) */
+ ctx.strokeStyle=S.prepared?'#ffd28a':'#a98a5a';ctx.lineWidth=3.4;
+ [11,7.6,4.4].forEach(r2=>{circ(1124,FLOOR-16,r2);ctx.stroke();});
+ ctx.fillStyle=S.prepared?'#e07b1e':'#7a5a34';rr(1152,FLOOR-30,30,30,9);ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,.28)';rr(1158,FLOOR-20,18,16,5);ctx.fill();
+ ctx.strokeStyle=S.prepared?'#ffd28a':'#5e4423';ctx.lineWidth=2.6;
+ ctx.beginPath();ctx.moveTo(1158,FLOOR-30);ctx.quadraticCurveTo(1167,FLOOR-40,1176,FLOOR-30);ctx.stroke();
+ plate(1150,FLOOR-222,118,24,'PRATELEIRA','#ffe9b8');
+ ctx.fillStyle='#f2f5fb';rr(322,FLOOR-142,17,15,3);ctx.fill();
+ ctx.strokeStyle='#c8d4e8';ctx.lineWidth=2.4;
+ ctx.beginPath();ctx.arc(342,FLOOR-134,5.4,-1.2,1.2);ctx.stroke();
+ ctx.fillStyle='#5e3a16';ell(330.5,FLOOR-141,7.6,2.6);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.lineCap='round';
+ [326,334].forEach((sx,i)=>{ctx.beginPath();ctx.moveTo(sx,FLOOR-146);
+  ctx.bezierCurveTo(sx-4,FLOOR-156,sx+4,FLOOR-162,sx+Math.sin(t*3+i*2)*3,FLOOR-172);ctx.stroke();});
+ ctx.fillStyle=lg(966,FLOOR-132,994,FLOOR-106,[[0,'#d5dcea'],[1,'#7e90b0']]);
+ ell(980,FLOOR-116,15,12);ctx.fill();
+ ctx.strokeStyle='#5a6a86';ctx.lineWidth=3.4;
+ ctx.beginPath();ctx.moveTo(966,FLOOR-120);ctx.lineTo(954,FLOOR-128);ctx.stroke();
+ ctx.beginPath();ctx.arc(980,FLOOR-126,10,Math.PI,0);ctx.stroke();
+ ctx.fillStyle='#33415e';circ(980,FLOOR-129,3.4);ctx.fill();
+ /* caixas de suprimentos flutuando no vazio, fora do casco (ver posições no reset) */
+ visibleCrates().forEach((c,i)=>{const bobY=S.collect&&S.collect.crate===c?0:Math.sin(t*1.3+i*2.1)*4;
+  ctx.save();ctx.translate(c.x,c.y+bobY);ctx.rotate(Math.sin(t*.9+i*1.7)*.12);
+  ctx.fillStyle=lg(-22,-18,22,18,[[0,'#c9a35e'],[.5,'#9a7a44'],[1,'#6e5527']]);
+  rr(-22,-18,44,36,6);ctx.fill();
+  ctx.strokeStyle='rgba(60,42,16,.7)';ctx.lineWidth=2.2;rr(-22,-18,44,36,6);ctx.stroke();
+  ctx.strokeStyle='rgba(60,42,16,.55)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-22,-6);ctx.lineTo(22,-6);ctx.moveTo(0,-18);ctx.lineTo(0,18);ctx.stroke();
+  ctx.fillStyle='#f4ead8';rr(-12,-3,24,14,3);ctx.fill();
+  txt('BASA',0,7,10,'#5e4423',800);
+  ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(-19,-15,38,3);
+  ctx.restore();});
+ if(S.collect){const c=S.collect.crate;
+  ctx.strokeStyle='rgba(240,230,210,.9)';ctx.lineWidth=2.6;ctx.setLineDash([7,5]);
+  ctx.beginPath();ctx.moveTo(S.x+30,FLOOR-118);
+  ctx.quadraticCurveTo((S.x+c.x)/2,Math.min(FLOOR-118,c.y)-46,c.x,c.y);ctx.stroke();ctx.setLineDash([]);}
+ /* poeira flutuando na luz */
+ for(const d of DUST){const dx=d.x+Math.sin(t*.24+d.p)*16,dy=d.y+Math.cos(t*.19+d.p*1.4)*11;
+  ctx.globalAlpha=.10+.12*Math.abs(Math.sin(t*.8+d.p));
+  ctx.fillStyle='#ffe9c4';circ(dx,dy,d.s);ctx.fill();}
+ ctx.globalAlpha=1;
+ /* o Jack */
+ astronaut(S.x,FLOOR,1.04,S.dir,S.walkPh,{walking:S.walking,reach:!!S.interactId,name:'JACK'});
+ if(S.hurleyFree&&!S.hurleyFetch&&(S.mode==='play'||S.mode==='sleep'||S.mode==='end'))
+  alien(clamp(S.x-96,132,1148),FLOOR-6+Math.sin(t*1.7)*5,1.0,S.dir,t);
+ /* buscando caixa no vácuo: nada lá fora e volta com ela no bracinho */
+ if(S.hurleyFetch&&S.mode==='play'){const fq=clamp(S.hurleyFetch.t/4.4,0,1);
+  const go=fq<.5?fq*2:1-(fq-.5)*2,e2=go*go*(3-2*go);
+  const hx2=lerp(238,560,e2),hy2=lerp(178,152,e2)+Math.sin(t*3.1)*5;
+  alien(hx2,hy2,.82,fq<.5?1:-1,t,{swim:true,shadow:false,mood:'happy'});
+  if(fq>=.5){ctx.save();ctx.translate(hx2+(fq<.5?52:-52),hy2-58);
+   ctx.rotate(Math.sin(t*2.4)*.14);
+   ctx.fillStyle=lg(-20,-16,20,16,[[0,'#c9a35e'],[.5,'#9a7a44'],[1,'#6e5527']]);
+   rr(-20,-16,40,32,6);ctx.fill();
+   ctx.strokeStyle='rgba(60,42,16,.7)';ctx.lineWidth=2.2;rr(-20,-16,40,32,6);ctx.stroke();
+   ctx.strokeStyle='rgba(60,42,16,.55)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(-20,-5);ctx.lineTo(20,-5);ctx.moveTo(0,-16);ctx.lineTo(0,16);ctx.stroke();
+   ctx.fillStyle='#f4ead8';rr(-11,-2,22,13,3);ctx.fill();
+   txt('BASA',0,8,9,'#5e4423',800);ctx.restore();}}
+ /* marcadores de objetivo */
+ if(S.mode==='play'){let marks=[],alert=false;const em=activeEmergency();
+  if(em){marks=[em.station];alert=true;}
+  else if(S.day===1)marks=INV.filter(id=>!S.inv[id]);
+  else if(S.day===2&&!S.learned)marks=['livros'];else if(S.day===2&&!S.leakFixed)marks=['o2'];
+  else if(S.day===3&&!S.radioHeard)marks=['radio'];else if(S.day===4&&!S.filterFixed)marks=['o2'];
+  else if(S.day===5&&!S.used.bat&&!S.used.cama)marks=['bat','cama'];
+  else if(S.day===6&&S.eggDone&&!S.prepared&&S.lock===false)marks=['prateleira'];
+  else if(S.day>=7&&!S.taskDone&&DAYTASK[S.day])marks=[DAYTASK[S.day].station];
+  marks.forEach(id=>{const st=STATIONS.find(s=>s.id===id);marker(st.x,292,t,alert);});
+  /* realce bem sutil ao passar o mouse: mostra que é clicável, sem seta nem rótulo */
+  if(S.hover){ctx.strokeStyle='rgba(180,220,255,.38)';ctx.lineWidth=2;
+   if(S.hover.kind==='station'){ctx.beginPath();ctx.ellipse(S.hover.x,FLOOR+14,40,10,0,0,7);ctx.stroke();}
+   else if(S.hover.kind==='crate'){rr(S.hover.x-26,S.hover.y-22,52,44,8);ctx.stroke();}
+   else{circ(S.hover.x,S.hover.y,66);ctx.stroke();}}}
+ /* textos flutuantes */
+ S.floaters.forEach(f=>{ctx.save();ctx.globalAlpha=clamp(1.7-f.t,0,1);
+  ctx.font='800 21px Saira, sans-serif';ctx.textAlign='center';
+  ctx.lineWidth=5;ctx.strokeStyle='rgba(2,6,18,.9)';
+  ctx.strokeText(f.text,clamp(f.x,112,1168),f.y-f.t*46);
+  ctx.fillStyle=f.color;ctx.fillText(f.text,clamp(f.x,112,1168),f.y-f.t*46);ctx.restore();});
+ /* alerta de oxigênio baixo */
+ if(S.mode==='play'&&S.res.o2<=22){const a=.16+.13*Math.sin(t*5);
+  ctx.fillStyle=rg(640,360,780,[[.62,'rgba(255,40,30,0)'],[1,'rgba(255,40,30,'+a+')']]);
+  ctx.fillRect(0,0,W,H);}
+ vignette(.42);
+ if(S.mode==='sleep'){ctx.fillStyle=lg(0,0,0,H,[[0,'rgba(2,4,16,.93)'],[1,'rgba(4,8,28,.97)']]);
+  ctx.fillRect(0,0,W,H);
+  for(let i=0;i<120;i++){ctx.globalAlpha=.3+.7*srand(i*3);ctx.fillStyle='#fff';
+   circ(srand(i*7)*W,srand(i*11)*H*.7,srand(i)*1.7+.5);ctx.fill();}
+  ctx.globalAlpha=1;moon(640,216,62);earth(1058,150,30);
+  txt(S.dream,640,406,31,'#f2f6ff',600);
+  txt('— fim do dia '+S.day+' · os recursos caem durante a noite —',640,462,20,'#aebfe6',600);}}
+function wrapText(text,x,y,maxW,lh){const words=text.split(' ');let line='',yy=y;
+ for(const w of words){if(ctx.measureText(line+w).width>maxW){ctx.fillText(line,x,yy);line='';yy+=lh;}line+=w+' ';}
+ ctx.fillText(line,x,yy);}
+function letterbox(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,46);ctx.fillRect(0,H-46,W,46);}
+function rocket(x,y,s,t,flameOn){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ /* propulsores laterais */
+ [-52,52].forEach(bx=>{
+  ctx.fillStyle=lg(bx-17,0,bx+17,0,[[0,'#8d9cb6'],[.5,'#eef2f8'],[1,'#7e90b0']]);
+  rr(bx-17,-64,34,158,15);ctx.fill();
+  ctx.fillStyle='#f2792f';ctx.beginPath();ctx.moveTo(bx-17,-56);
+  ctx.quadraticCurveTo(bx,-92,bx+17,-56);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#31456e';ctx.fillRect(bx-17,62,34,10);});
+ /* corpo principal */
+ ctx.fillStyle=lg(-40,0,42,0,[[0,'#aebbd2'],[.3,'#ffffff'],[.62,'#e6ecf6'],[1,'#8d9cb6']]);
+ ctx.beginPath();ctx.moveTo(-40,96);ctx.lineTo(-40,-72);
+ ctx.quadraticCurveTo(-40,-138,0,-168);ctx.quadraticCurveTo(40,-138,40,-72);
+ ctx.lineTo(40,96);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(90,108,140,.5)';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.moveTo(-40,96);ctx.lineTo(-40,-72);
+ ctx.quadraticCurveTo(-40,-138,0,-168);ctx.quadraticCurveTo(40,-138,40,-72);
+ ctx.lineTo(40,96);ctx.stroke();
+ /* faixa laranja e anéis */
+ ctx.fillStyle='#f2792f';ctx.fillRect(-40,-58,80,13);
+ ctx.fillStyle='#31456e';ctx.fillRect(-40,44,80,8);ctx.fillRect(-40,78,80,10);
+ ctx.strokeStyle='rgba(120,140,175,.45)';ctx.lineWidth=1.4;
+ [-18,16].forEach(py=>{ctx.beginPath();ctx.moveTo(-40,py);ctx.lineTo(40,py);ctx.stroke();});
+ /* janelas da cápsula */
+ [-19,0,19].forEach((wx,i)=>{ctx.fillStyle='#0a2a44';circ(wx,-96-(i===1?9:0),9.5);ctx.fill();
+  ctx.strokeStyle='#8fa8d8';ctx.lineWidth=2.6;circ(wx,-96-(i===1?9:0),9.5);ctx.stroke();
+  ctx.fillStyle='rgba(170,225,255,.75)';ell(wx-3,-100-(i===1?9:0),3.4,5);ctx.fill();});
+ /* BASA bem legível no casco */
+ ctx.save();ctx.translate(0,4);ctx.rotate(Math.PI/2);
+ txt('B A S A',0,11,31,'#14306e',800);ctx.restore();
+ /* aletas */
+ ctx.fillStyle=lg(-78,40,-40,100,[[0,'#e04a3a'],[1,'#8a1f16']]);
+ ctx.beginPath();ctx.moveTo(-40,42);ctx.lineTo(-80,102);ctx.lineTo(-40,96);ctx.closePath();ctx.fill();
+ ctx.fillStyle=lg(78,40,40,100,[[0,'#e04a3a'],[1,'#8a1f16']]);
+ ctx.beginPath();ctx.moveTo(40,42);ctx.lineTo(80,102);ctx.lineTo(40,96);ctx.closePath();ctx.fill();
+ /* bocais */
+ [-52,0,52].forEach(bx=>{ctx.fillStyle='#26314d';
+  ctx.beginPath();ctx.moveTo(bx-13,bx===0?96:94);ctx.lineTo(bx+13,bx===0?96:94);
+  ctx.lineTo(bx+18,116);ctx.lineTo(bx-18,116);ctx.closePath();ctx.fill();});
+ if(flameOn){const fl=120+Math.sin(t*42)*22+Math.sin(t*17)*12;
+  [-52,0,52].forEach((bx,i)=>{const len=fl*(i===1?1.18:.86);
+   ctx.fillStyle=rg(bx,120+len*.45,len*.62,[[0,'rgba(255,243,176,.95)'],[.35,'rgba(255,158,0,.75)'],[1,'rgba(255,59,48,0)']]);
+   ell(bx,120+len*.45,30,len*.62);ctx.fill();
+   ctx.fillStyle=lg(0,114,0,120+len,[[0,'#fffbe8'],[.3,'#ffd60a'],[.68,'#ff7b00'],[1,'rgba(255,59,48,0)']]);
+   ctx.beginPath();ctx.moveTo(bx-15,114);
+   ctx.quadraticCurveTo(bx-7,120+len*.62,bx+Math.sin(t*36+i*2)*5,122+len);
+   ctx.quadraticCurveTo(bx+8,120+len*.6,bx+15,114);ctx.closePath();ctx.fill();});}
+ ctx.restore();}
+function smokePuff(x,y,r,alpha){ctx.save();ctx.globalAlpha=alpha;
+ ctx.fillStyle=rg(x-r*.3,y-r*.3,r*1.2,[[0,'rgba(240,244,252,.95)'],[.6,'rgba(180,192,214,.65)'],[1,'rgba(140,155,185,0)']]);
+ circ(x,y,r);ctx.fill();ctx.restore();}
+function moduleShip(x,y,s,rot,t,broken){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);
+ ctx.fillStyle='rgba(0,0,0,.45)';ell(6,74,168,18);ctx.fill();
+ /* painel solar */
+ ctx.save();ctx.translate(-196,-6);ctx.rotate(broken?.5:.06);
+ ctx.fillStyle=lg(-70,-30,70,30,[[0,'#2c4a8a'],[1,'#16295c']]);rr(-72,-31,144,62,5);ctx.fill();
+ ctx.strokeStyle='rgba(150,200,255,.65)';ctx.lineWidth=1.3;rr(-72,-31,144,62,5);ctx.stroke();
+ for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(-72+i*24,-31);ctx.lineTo(-72+i*24,31);ctx.stroke();}
+ for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(-72,-31+i*21);ctx.lineTo(72,-31+i*21);ctx.stroke();}
+ if(broken){ctx.strokeStyle='rgba(5,8,20,.85)';ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(-20,-31);ctx.lineTo(6,2);ctx.lineTo(-8,31);ctx.stroke();}
+ ctx.restore();
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-128,0);ctx.lineTo(-168,-4);ctx.stroke();
+ /* corpo dos módulos */
+ ctx.fillStyle=lg(0,-72,0,72,[[0,'#5a6f9c'],[.35,'#2c3c66'],[.78,'#1a2748'],[1,'#0d1730']]);
+ rr(-150,-66,300,132,44);ctx.fill();
+ ctx.strokeStyle='rgba(190,214,255,.55)';ctx.lineWidth=2.2;rr(-150,-66,300,132,44);ctx.stroke();
+ ctx.strokeStyle='rgba(140,170,225,.35)';ctx.lineWidth=2;
+ [-76,0,76].forEach(px=>{ctx.beginPath();ctx.moveTo(px,-64);ctx.lineTo(px,64);ctx.stroke();});
+ ctx.fillStyle='#f2792f';ctx.fillRect(-150,34,300,11);
+ ctx.fillStyle='rgba(255,255,255,.18)';rr(-138,-58,276,16,8);ctx.fill();
+ /* janelas acesas */
+ [-112,-38,38,112].forEach((wx,i)=>{
+  ctx.save();ctx.shadowColor='#ffd98a';ctx.shadowBlur=15;
+  ctx.fillStyle=broken&&i>1?'#1a2748':'#ffe2a8';rr(wx-24,-34,48,40,13);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#a9bde0';ctx.lineWidth=2.6;rr(wx-24,-34,48,40,13);ctx.stroke();
+  if(!(broken&&i>1)){ctx.fillStyle='rgba(120,80,30,.55)';
+   ell(wx+8,-14,7,12);ctx.fill();circ(wx+8,-30,5);ctx.fill();}});
+ txt('BASA',0,24,25,'#ffffff',800);
+ /* antena e farol */
+ ctx.strokeStyle='#a9bde0';ctx.lineWidth=3.4;ctx.beginPath();
+ ctx.moveTo(118,-62);ctx.lineTo(150,-104);ctx.stroke();
+ ctx.strokeStyle='#c8d7f2';ctx.lineWidth=2.4;
+ ctx.beginPath();ctx.arc(154,-108,13,Math.PI*.7,Math.PI*1.75);ctx.stroke();
+ ctx.fillStyle=Math.sin(t*4.6)>.1?'#ff6b5e':'#6b2a24';circ(-142,-58,4.6);ctx.fill();
+ if(broken){ctx.fillStyle='#05070f';
+  ctx.beginPath();ctx.moveTo(150,-30);ctx.lineTo(118,-8);ctx.lineTo(142,8);
+  ctx.lineTo(116,30);ctx.lineTo(150,44);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,150,60,.8)';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(148,-28);ctx.lineTo(120,-8);ctx.lineTo(140,8);ctx.lineTo(118,28);ctx.stroke();}
+ ctx.restore();}
+function bigEarth(){ctx.save();ctx.shadowColor='#57a8ff';ctx.shadowBlur=90;
+ ctx.fillStyle=rg(300,760,980,[[0,'#9fd4ff'],[.4,'#3f8fe8'],[.75,'#1d5fd6'],[1,'#0b2f7a']]);
+ circ(640,1280,660);ctx.fill();ctx.restore();
+ ctx.save();circ(640,1280,660);ctx.clip();
+ ctx.fillStyle='#3fae6a';
+ [[300,700,190,74],[620,664,250,88],[980,716,210,80],[480,756,180,66],[860,782,240,72]].forEach(c=>{
+  ell(c[0],c[1],c[2],c[3]);ctx.fill();});
+ ctx.fillStyle='#d9c27a';ell(420,690,130,44);ctx.fill();ell(900,730,150,48);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineCap='round';
+ for(let i=0;i<7;i++){ctx.lineWidth=13+(i%3)*7;ctx.beginPath();
+  const yy=648+i*30,x0=60+(i%2)*260;
+  ctx.moveTo(x0,yy);ctx.bezierCurveTo(x0+220,yy-22,x0+420,yy+18,x0+640,yy-8);ctx.stroke();}
+ ctx.fillStyle=lg(0,600,0,760,[[0,'rgba(2,6,26,0)'],[1,'rgba(2,6,26,.45)']]);
+ ctx.fillRect(0,600,W,160);ctx.restore();
+ ctx.strokeStyle='rgba(140,210,255,.85)';ctx.lineWidth=3.4;
+ ctx.beginPath();ctx.arc(640,1280,662,Math.PI*1.18,Math.PI*1.82);ctx.stroke();}
+function drawStation(t){spaceBg(t);bigEarth();
+ /* treliças e painéis solares gigantes */
+ ctx.strokeStyle='#54688f';ctx.lineWidth=7;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(150,318);ctx.lineTo(1130,318);ctx.stroke();
+ ctx.lineWidth=3;ctx.strokeStyle='#7d90b8';
+ for(let i=0;i<14;i++){const x0=170+i*68;
+  ctx.beginPath();ctx.moveTo(x0,300);ctx.lineTo(x0+34,336);ctx.moveTo(x0+34,300);ctx.lineTo(x0,336);ctx.stroke();}
+ [[196,238],[196,404],[1084,238],[1084,404]].forEach(pn=>{
+  ctx.save();ctx.translate(pn[0],pn[1]);ctx.rotate(pn[0]<640?-.06:.06);
+  ctx.fillStyle=lg(-96,-42,96,42,[[0,'#2c4a8a'],[1,'#13265c']]);rr(-96,-42,192,84,6);ctx.fill();
+  ctx.strokeStyle='rgba(150,200,255,.7)';ctx.lineWidth=1.6;rr(-96,-42,192,84,6);ctx.stroke();
+  for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(-96+i*24,-42);ctx.lineTo(-96+i*24,42);ctx.stroke();}
+  for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(-96,-42+i*28);ctx.lineTo(96,-42+i*28);ctx.stroke();}
+  ctx.fillStyle='rgba(200,230,255,.14)';ctx.beginPath();
+  ctx.moveTo(-96,42);ctx.lineTo(-20,-42);ctx.lineTo(28,-42);ctx.lineTo(-48,42);ctx.closePath();ctx.fill();
+  ctx.restore();});
+ /* módulos cilíndricos ligados */
+ moduleShip(640,322,1.14,0,t,false);
+ moduleShip(352,392,.8,.05,t,false);
+ moduleShip(928,392,.8,-.05,t,false);
+ moduleShip(640,168,.72,0,t,false);
+ ctx.strokeStyle='#8fa8d8';ctx.lineWidth=15;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(452,368);ctx.lineTo(520,344);ctx.moveTo(760,344);ctx.lineTo(828,368);
+ ctx.moveTo(640,222);ctx.lineTo(640,252);ctx.stroke();
+ /* antena parabólica */
+ ctx.strokeStyle='#a9bde0';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(842,250);ctx.lineTo(884,196);ctx.stroke();
+ ctx.fillStyle=lg(852,150,936,222,[[0,'#e6ecf6'],[1,'#8d9cb6']]);
+ ctx.beginPath();ctx.ellipse(894,182,46,30,-.6,0,7);ctx.fill();
+ ctx.strokeStyle='#c8d7f2';ctx.lineWidth=2.4;
+ ctx.beginPath();ctx.ellipse(894,182,46,30,-.6,0,7);ctx.stroke();
+ ctx.fillStyle='#ff6b5e';circ(894,182,4);ctx.fill();}
+function asteroid(x,y,r,rot,t){ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+ const trail=rg(-r*2.6,0,r*3.4,[[0,'rgba(255,170,80,.75)'],[.5,'rgba(255,110,40,.32)'],[1,'rgba(255,80,30,0)']]);
+ ctx.fillStyle=trail;ell(-r*2.2,0,r*3,r*.72);ctx.fill();
+ ctx.fillStyle=lg(-r,-r,r,r,[[0,'#a98a72'],[.55,'#6e5a48'],[1,'#3c2f26']]);
+ ctx.beginPath();
+ for(let i=0;i<11;i++){const a=i/11*Math.PI*2,rr2=r*(.78+srand(i*7)*.34);
+  const px=Math.cos(a)*rr2,py=Math.sin(a)*rr2*.86;
+  i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+ ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(255,200,150,.5)';ctx.lineWidth=2;ctx.stroke();
+ [[-.3,-.2,.3],[.28,.24,.36],[.05,-.42,.2],[-.48,.34,.18]].forEach(c=>{
+  ctx.fillStyle='rgba(30,22,16,.55)';circ(c[0]*r,c[1]*r,c[2]*r);ctx.fill();
+  ctx.strokeStyle='rgba(255,220,190,.35)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(c[0]*r,c[1]*r,c[2]*r,Math.PI*1.05,Math.PI*1.7);ctx.stroke();});
+ ctx.save();ctx.shadowColor='#ff9e4a';ctx.shadowBlur=26;
+ ctx.fillStyle='rgba(255,170,80,.85)';ell(r*.72,0,r*.3,r*.55);ctx.fill();ctx.restore();
+ ctx.restore();}
+function drawCut(t){const ct=S.cutT;
+ if(ct<4){const p=ct/4;
+  /* céu do amanhecer virando espaço */
+  ctx.fillStyle=lg(0,0,0,H,[[0,'#070d2e'],[.42,'#1c3568'],[.72,'#7a5a8a'],[.9,'#e08a4e'],[1,'#f2b06a']]);
+  ctx.fillRect(0,0,W,H);
+  for(const s of STARS.slice(0,130)){ctx.globalAlpha=(1-p)*(.4+.6*Math.abs(Math.sin(t+s.tw)));
+   ctx.fillStyle='#fff';circ(s.x,s.y*.52,s.r);ctx.fill();}
+  ctx.globalAlpha=1;moon(1130,118,42);
+  ctx.save();ctx.shadowColor='#ffb36b';ctx.shadowBlur=70;
+  ctx.fillStyle='#ffd9a0';circ(150,618,52);ctx.fill();ctx.restore();
+  /* nuvens em camadas */
+  for(let layer=0;layer<3;layer++){const cy=470+layer*62,off=(t*(6+layer*5)+layer*300)%1500;
+   ctx.fillStyle='rgba('+(layer===2?'255,214,170':'230,220,240')+','+(.13+layer*.09)+')';
+   for(let i=0;i<6;i++){const cx=((i*290+off)%1500)-110;
+    for(let k=0;k<7;k++){const px=cx-84+k*28+Math.sin(i*7+k*3)*9;
+     ell(px,cy-Math.sin(k*.9+i)*8,34-k*2.2,15-k*1.1);ctx.fill();}}}
+  /* montanhas e base de lançamento */
+  ctx.fillStyle='#2c3550';ctx.beginPath();ctx.moveTo(0,640);
+  [[140,566],[300,622],[470,578],[660,628],[850,584],[1040,626],[1280,580]].forEach(pt=>ctx.lineTo(pt[0],pt[1]));
+  ctx.lineTo(1280,720);ctx.lineTo(0,720);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1a2138';ctx.fillRect(0,646,W,74);
+  ctx.fillStyle='rgba(255,200,130,.16)';ell(640,664,330,26);ctx.fill();
+  /* torre de lançamento */
+  const shake=p>.12?Math.sin(t*46)*2.2*p:0;
+  ctx.save();ctx.translate(shake,0);
+  ctx.strokeStyle='#39496e';ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(486,652);ctx.lineTo(512,318);ctx.moveTo(556,652);ctx.lineTo(540,318);ctx.stroke();
+  ctx.lineWidth=3.4;ctx.strokeStyle='#54688f';
+  for(let i=0;i<8;i++){const y0=640-i*41;
+   ctx.beginPath();ctx.moveTo(490+i*3,y0);ctx.lineTo(552-i*1.6,y0-38);
+   ctx.moveTo(552-i*1.6,y0);ctx.lineTo(490+i*3,y0-38);ctx.stroke();}
+  ctx.fillStyle='#2c3c66';rr(492,292,76,30,6);ctx.fill();
+  ctx.fillStyle='#ffe2a8';for(let i=0;i<3;i++){circ(510+i*20,307,4.4);ctx.fill();}
+  const armOut=clamp((p-.1)*4,0,1);
+  ctx.strokeStyle='#6d84b0';ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(540,372);ctx.lineTo(606-armOut*44,372-armOut*20);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(544,478);ctx.lineTo(602-armOut*40,478-armOut*14);ctx.stroke();
+  /* para-raios e holofotes */
+  [420,868].forEach(mx=>{ctx.strokeStyle='#39496e';ctx.lineWidth=5;
+   ctx.beginPath();ctx.moveTo(mx,652);ctx.lineTo(mx,408);ctx.stroke();
+   ctx.fillStyle=Math.sin(t*4+mx)>.2?'#ff6b5e':'#6b2a24';circ(mx,404,4.4);ctx.fill();
+   ctx.fillStyle='rgba(255,240,200,.10)';ctx.beginPath();
+   ctx.moveTo(mx,430);ctx.lineTo(640,560);ctx.lineTo(640,650);ctx.closePath();ctx.fill();});
+  /* fumaça da base */
+  if(p>.08){for(let i=0;i<30;i++){const life=((ct-.4)*.5+srand(i*3))%1;
+   const side=i%2?1:-1;
+   smokePuff(640+side*(36+life*330)+Math.sin(i*7)*22,652-life*46-Math.abs(Math.sin(i*3))*22,
+    22+life*66,.5*(1-life));}}
+  const ry=516-Math.pow(p,1.65)*640,rx=640+Math.sin(ct*9)*2.4*p;
+  rocket(rx,ry,1.06,t,p>.07);
+  ctx.restore();
+  if(p>.55){ctx.strokeStyle='rgba(255,255,255,'+((p-.55)*.8)+')';ctx.lineWidth=2.4;ctx.lineCap='round';
+   for(let i=0;i<16;i++){const sx=90+srand(i*11)*1100,sy=(srand(i*7)*760+t*620)%760-20;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy+44+p*60);ctx.stroke();}}
+  txt('Missão BASA — quatro tripulantes',640,92,32,'#ffffff',700);
+  vignette(.34);letterbox();}
+ else if(ct<8){const p=(ct-4)/4;drawStation(t);
+  /* a navezinha da tripulação se aproxima pra acoplar */
+  const rx=lerp(150,486,1-Math.pow(1-p,2)),ry=lerp(584,452,1-Math.pow(1-p,2));
+  ctx.save();ctx.translate(rx,ry);ctx.rotate(-.62+p*.3);ctx.translate(-rx,-ry);
+  rocket(rx,ry,.4,t,p<.92);ctx.restore();
+  txt('Estação BASA — a tripulação chega e se aloca',640,92,31,'#ffffff',700);
+  vignette(.32);letterbox();}
+ else if(ct<11){const p=(ct-8)/3;spaceBg(t);earth(1128,128,54);
+  /* cabine da tripulação */
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=40;ctx.shadowOffsetY=14;
+  ctx.fillStyle=lg(0,110,0,640,[[0,'#3d5484'],[.4,'#22345c'],[1,'#111c36']]);
+  rr(120,112,1040,520,44);ctx.fill();ctx.restore();
+  ctx.strokeStyle='rgba(190,214,255,.55)';ctx.lineWidth=2.4;rr(120,112,1040,520,44);ctx.stroke();
+  ctx.fillStyle=lg(0,140,0,620,[[0,'#2a3d6b'],[1,'#141f3a']]);rr(142,134,996,476,34);ctx.fill();
+  /* janelão com Terra e Lua */
+  ctx.save();rr(212,158,856,196,30);ctx.clip();
+  ctx.fillStyle=lg(0,158,0,354,[[0,'#03051a'],[1,'#16265c']]);ctx.fillRect(212,158,856,196);
+  for(let i=0;i<90;i++){ctx.globalAlpha=.4+.6*srand(i*3);ctx.fillStyle='#fff';
+   circ(220+srand(i*7)*840,166+srand(i*13)*180,srand(i)*1.6+.5);ctx.fill();}
+  ctx.globalAlpha=1;earth(330,292,58);moon(930,222,46);
+  ctx.fillStyle='rgba(200,230,255,.10)';ctx.beginPath();
+  ctx.moveTo(300,354);ctx.lineTo(520,158);ctx.lineTo(600,158);ctx.lineTo(380,354);ctx.closePath();ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle=lg(212,158,1068,354,[[0,'#a9bde0'],[1,'#2c3c66']]);ctx.lineWidth=10;
+  rr(212,158,856,196,30);ctx.stroke();
+  ctx.fillStyle='#c8d7f2';[260,480,700,920].forEach(px=>{circ(px,158,3.6);ctx.fill();circ(px,354,3.6);ctx.fill();});
+  plate(640,138,150,30,'BASA','#ffffff','#101d3d');
+  screenGraph(168,392,104,58,t,'#6fe3a5');
+  screenGraph(1008,392,104,58,t+2,'#ffb347');
+  /* objetos flutuando em gravidade zero */
+  ctx.save();ctx.translate(452+Math.sin(t*1.4)*12,408+Math.cos(t*1.1)*9);ctx.rotate(Math.sin(t)*.7);
+  ctx.fillStyle='#f2792f';rr(-26,-4,52,8,4);ctx.fill();
+  ctx.fillStyle='#26314d';ctx.beginPath();ctx.moveTo(26,-4);ctx.lineTo(38,0);ctx.lineTo(26,4);ctx.closePath();ctx.fill();
+  ctx.restore();
+  ctx.save();ctx.translate(828+Math.cos(t*1.2)*13,402+Math.sin(t*1.5)*10);ctx.rotate(Math.sin(t*.8)*.4);
+  ctx.fillStyle='#f0e9d6';rr(-19,-24,38,48,3);ctx.fill();
+  ctx.fillStyle='#8ecae6';ctx.fillRect(-14,-19,28,30);
+  ctx.fillStyle='#7a4a21';ell(0,-4,11,3.6);ctx.fill();
+  ctx.fillStyle='#e8b08a';circ(0,1,6);ctx.fill();ctx.restore();
+  /* tripulação rindo */
+  const crew=[{x:330,suit:'#eef1f6',trim:'#f2792f',skin:'#e8b08a',hair:'#4a3220',n:'Jack'},
+   {x:520,suit:'#dfe9ff',trim:'#2471a3',skin:'#8a5a3b',hair:'#14100c',n:'Engenheira'},
+   {x:710,suit:'#e6f4ea',trim:'#229954',skin:'#f0c8a0',hair:'#222222',n:'Ex-fuzileiro'},
+   {x:900,suit:'#fdf0d5',trim:'#b7950b',skin:'#c98a5e',hair:'#333333',n:'Mecânico'}];
+  crew.forEach((c,i)=>{const laugh=Math.abs(Math.sin(ct*6.4+i*1.7))*8;
+   astronaut(c.x,578-laugh,.96,1,0,{suit:c.suit,trim:c.trim,skin:c.skin,hair:c.hair,
+    name:i===0?'JACK':null,reach:i===1});
+   plate(c.x,606,132,26,c.n,i===0?'#ffd28a':'#dbe7ff');});
+  ctx.fillStyle='rgba(255,226,168,.08)';ell(640,588,470,30);ctx.fill();
+  txt('A tripulação ri. O espaço, por enquanto, é só bonito.',640,92,27,'#ffffff',600);
+  vignette(.36);letterbox();}
+ else if(ct<12.6){const p=(ct-11)/1.6;
+  ctx.save();ctx.translate(Math.sin(t*52)*6*p,Math.cos(t*47)*5*p);drawStation(t);ctx.restore();
+  const ax=lerp(1260,806,p*p),ay=lerp(70,286,p*p);
+  asteroid(ax,ay,34+p*30,.7,t);
+  if(p>.82){const fp=(p-.82)/.18;
+   ctx.fillStyle=rg(806,286,190*fp+30,[[0,'rgba(255,243,176,.95)'],[.45,'rgba(255,123,0,.6)'],[1,'rgba(255,59,48,0)']]);
+   circ(806,286,190*fp+30);ctx.fill();}
+  const flash=.5+.5*Math.sin(t*13);
+  ctx.fillStyle='rgba(255,36,26,'+(.10+flash*.17)+')';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=rg(640,360,800,[[.55,'rgba(255,36,26,0)'],[1,'rgba(255,36,26,'+(.25+flash*.3)+')']]);
+  ctx.fillRect(0,0,W,H);
+  for(let i=0;i<34;i++){const life=(t*1.5+srand(i*3))%1;
+   const sx=140+srand(i*7)*1000,sy=210+life*380;
+   ctx.strokeStyle='rgba(255,'+(170+Math.floor(srand(i)*70))+',70,'+(1-life)+')';
+   ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.sin(i*9)*9,sy+17);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(255,50,40,.8)';ctx.shadowBlur=26;
+  ctx.fillStyle='#3d0d0a';rr(452,74,376,62,14);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#ff6b5e';ctx.lineWidth=2.6;rr(452,74,376,62,14);ctx.stroke();
+  txt('⚠  ALERTA  ⚠',640,116,38,'#ffd9d4',800);
+  letterbox();}
+ else if(ct<17.5){const p=(ct-12.6)/4.9;spaceBg(t);bigEarth();moon(1150,120,38);
+  if(p<.15){ctx.fillStyle='rgba(255,244,214,'+(1-p/.15)+')';ctx.fillRect(0,0,W,H);}
+  /* onda de choque */
+  if(p<.5){ctx.strokeStyle='rgba(255,220,170,'+(.65*(1-p*2))+')';ctx.lineWidth=5-p*7;
+   circ(670,322,60+p*760);ctx.stroke();}
+  const sep=p*270;
+  moduleShip(612-sep,338+Math.sin(t*.8)*6,1.02,-p*.34,t,false);
+  moduleShip(724+sep,296+Math.cos(t*.7)*7,.94,p*.46,t,true);
+  /* cápsula se afastando */
+  ctx.save();ctx.translate(670+p*430,190-p*110);ctx.rotate(p*1.1);
+  ctx.fillStyle=lg(-46,-20,46,20,[[0,'#5a6f9c'],[1,'#1a2748']]);
+  rr(-46,-20,92,40,19);ctx.fill();
+  ctx.fillStyle='#f2792f';ctx.fillRect(-46,-4,92,6);
+  txt('BASA',-16,13,13,'#ffffff',800);
+  ctx.fillStyle='#9fe4ff';circ(24,-3,8.5);ctx.fill();
+  ctx.fillStyle=Math.sin(t*5)>.1?'#ffb347':'#6b4a1e';circ(40,11,3.6);ctx.fill();
+  ctx.restore();
+  /* destroços e faíscas */
+  for(let i=0;i<58;i++){const a=i*2.399,d=p*(150+srand(i*3)*500);
+   const dx=670+Math.cos(a)*d,dy=318+Math.sin(a)*d*.6;
+   ctx.save();ctx.translate(dx,dy);ctx.rotate(i+p*(2+srand(i)*4));
+   ctx.fillStyle=i%6===0?'#ffb347':(i%3?'#8fa0bd':'#54688f');
+   const w2=7+srand(i*7)*20;ctx.fillRect(-w2/2,-3,w2,6);
+   ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(-w2/2,-3,w2,1.8);
+   ctx.restore();
+   if(i%4===0){ctx.fillStyle='rgba(255,190,90,'+(1-p)+')';
+    circ(dx+14,dy-8,2.2);ctx.fill();}}
+  for(let i=0;i<16;i++){const life=clamp(p*1.6-srand(i*5)*.5,0,1);
+   if(life>0)smokePuff(670+(srand(i*7)-.5)*330,318+(srand(i*11)-.5)*190,
+    26+life*74,.34*(1-life));}
+  const fg=rg(670,318,230*(1-p)+46,[[0,'rgba(255,243,176,.9)'],[.45,'rgba(255,123,0,.42)'],[1,'rgba(255,59,48,0)']]);
+  ctx.fillStyle=fg;circ(670,318,230*(1-p)+46);ctx.fill();
+  if(ct>14.7)txt('A estação se partiu. Dois módulos sobraram — e o Jack.',640,626,30,'#ffffff',700);
+  vignette(.4);letterbox();}
+ else{drawShip(t);const p=(ct-17.5)/2.5;
+  ctx.fillStyle='rgba(2,3,10,'+clamp(1-p,0,1)+')';ctx.fillRect(0,0,W,H);
+  txt('DIA 1',640,116,46,'#ffffff',800);
+  txt('Jack, sozinho. Dois módulos. Teimosia.',640,156,22,'#c6d4f5',600);
+  letterbox();}}
+/* ---------- loop ---------- */
+let last=performance.now();const stageEl=document.querySelector('.stage');
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;S.time+=dt;
+ if(stageEl.dataset.mode!==S.mode)stageEl.dataset.mode=S.mode;
+ if(S.mode==='cut'){S.cutT+=dt;drawCut(S.time);if(S.cutT>=20)finishCut();}
+ else if(S.mode==='scene'){S.scene.t+=dt;drawScene(S.time);if(S.scene.t>=9.5)finishScene();}
+ else{ /* andar */
+  if(S.mode==='play'&&Math.abs(S.tx-S.x)>4){S.walking=true;S.dir=S.tx>S.x?1:-1;
+   S.x+=S.dir*Math.min(Math.abs(S.tx-S.x),300*dt);S.walkPh+=dt*11;}
+  else if(S.walking){S.walking=false;if(S.pending&&S.mode==='play'&&!S.lock){const id=S.pending;S.pending=null;interact(id);}}
+  if(S.eggT>0)S.eggT-=dt; if(S.bikeT>0)S.bikeT-=dt; if(S.knockFxT>0)S.knockFxT-=dt;
+  if(S.hurleyFetch){S.hurleyFetch.t+=dt;if(S.hurleyFetch.t>=4.4)S.hurleyFetch=null;}
+  if(S.mode==='play'&&S.day>=3&&S.day<=9&&!S.metHurley&&!S.lock&&!S.busy&&!S.walking&&!S.collect&&S.eggT<=0){
+   S.knockIn-=dt;if(S.knockIn<=0&&!subBusy&&!subQueue.length)triggerKnock();}
+ if(S.collect){S.collect.t+=dt/1.5;const k=clamp(S.collect.t,0,1),e2=1-Math.pow(1-k,3);
+  S.collect.crate.x=lerp(S.collect.x0,S.x+34,e2);
+  S.collect.crate.y=lerp(S.collect.y0,FLOOR-118,e2)-Math.sin(k*Math.PI)*36;
+  if(k>=1)finishCollect();}
+  S.floaters=S.floaters.filter(f=>(f.t+=dt)<1.7);
+  drawShip(S.time);}
+ requestAnimationFrame(frame);}
+renderHUD();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
